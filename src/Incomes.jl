@@ -1,7 +1,8 @@
 module Incomes
-#=
-DRAFT (claude-dev, 2026-11-24) — not yet included in ScottishTaxBenefitModel.jl.
 
+using ..EnumeratedArrays
+using ..Utils: pretty, md_format
+#=
 A single income enum to replace both `Definitions.Incomes_Type` (person data,
 96 members) and `STBIncomes.Incomes` (results, 91 members). See
 ~/julia/claude/incomes-design.md for the reasoning and the open decisions,
@@ -42,7 +43,7 @@ export Income, FRS_BENEFIT_MAP, FRS_BENEFITS_IGNORED, FRS_ACCOUNT_MAP,
     other_sickness_insurance, critical_illness_cover, income_tax, national_insurance,
     local_taxes, other_tax, benefit_third_party_deductions, benefit_loan_repayments,
     benefit_advances, local_welfare_assistance, child_benefit, state_pension,
-    bereavement_support, widows_payment, armed_forces_compensation_scheme,
+    bereavement_support_payment, widows_payment, armed_forces_compensation_scheme,
     war_widows_pension, severe_disability_allowance, attendance_allowance,
     carers_allowance, industrial_injuries_disablement_benefit, incapacity_benefit,
     dla_care, dla_mobility, pip_daily_living, pip_mobility, maternity_allowance,
@@ -125,7 +126,7 @@ export Income, FRS_BENEFIT_MAP, FRS_BENEFITS_IGNORED, FRS_ACCOUNT_MAP,
     # --- UK non-means-tested benefits ------------------------------------------------
     child_benefit = 2000                # 3
     state_pension = 2001                # 5
-    bereavement_support = 2002          # 6 (BSP / Widowed Parent's Allowance)
+    bereavement_support_payment = 2002          # 6 (BSP / Widowed Parent's Allowance)
     widows_payment = 2003               # 60 — calculated; no FRS records after 2017 (why?)
     armed_forces_compensation_scheme = 2004  # 8
     war_widows_pension = 2005           # 9
@@ -199,7 +200,7 @@ splits them using `jsa_type`/`esa_type`.
 """
 const FRS_BENEFIT_MAP = Dict{Int,Income}(
     1 => dla_care, 2 => dla_mobility, 3 => child_benefit, 4 => pension_credit,
-    5 => state_pension, 6 => bereavement_support,
+    5 => state_pension, 6 => bereavement_support_payment,
     8 => armed_forces_compensation_scheme, 9 => war_widows_pension,
     10 => severe_disability_allowance, 12 => attendance_allowance,
     13 => carers_allowance, 14 => jsa_contributory,
@@ -385,7 +386,7 @@ basis of NET_COST.
 """
 const BENEFITS = IncomeSet([
     # UK non-means-tested
-    child_benefit, state_pension, bereavement_support, widows_payment,
+    child_benefit, state_pension, bereavement_support_payment, widows_payment,
     armed_forces_compensation_scheme, war_widows_pension, severe_disability_allowance,
     attendance_allowance, carers_allowance, industrial_injuries_disablement_benefit,
     incapacity_benefit, dla_care, dla_mobility, pip_daily_living, pip_mobility,
@@ -509,5 +510,351 @@ const HBAI_DEDUCTIONS = union(TAXES, IncomeSet([
     employee_pension_contributions, avcs,
     maintenance_paid,
     student_loan_repayments ]))
+
+
+# =============================================================================
+# Model API: what the calculations use (replaces STBIncomes).
+# =============================================================================
+
+export IncomesArray, make_a, INC_ARRAY_SIZE, IncludedItems, NET_COST,
+    isum, any_positive, iname, inctostr, isettostr, non_zeros
+
+"""
+A person's (or benefit unit's) incomes: one value for every `Income`, e.g.
+`a[wages]`, `a.wages`. `make_a(Float64)` gives an all-zero one.
+"""
+const IncomesArray{T} = EnumeratedArray{Income,T}
+make_a( T :: Type ) :: IncomesArray{T} = IncomesArray{T}()
+const INC_ARRAY_SIZE = length( instances( Income ))
+
+"""
+A list of incomes to add up and, optionally, a list to take off, e.g. for
+a means test's definition of income.
+"""
+struct IncludedItems
+    included :: IncomeSet
+    deducted :: Union{Nothing,IncomeSet}
+end
+IncludedItems( included :: Union{AbstractVector,AbstractSet}, deducted :: AbstractVector ) =
+    IncludedItems( IncomeSet( included ), IncomeSet( deducted ))
+
+"""
+Sum of `a` over `included`, less the sum over `deducted`. `a` is anything
+indexed by `Income` (an IncomesArray, or a Dict with every member present).
+"""
+function isum( a, included; deducted = nothing )
+    s = zero( eltype( a isa AbstractDict ? values( a ) : a ))
+    for i in included
+        s += a[i]
+    end
+    if ! isnothing( deducted )
+        for i in deducted
+            s -= a[i]
+        end
+    end
+    return s
+end
+isum( a, which :: IncludedItems ) = isum( a, which.included; deducted = which.deducted )
+
+any_positive( a, which ) :: Bool = any( a[i] > 0 for i in which )
+
+"Name for tables and labels, e.g. `Pip Daily Living`."
+iname( i :: Income ) :: String = pretty( i )
+
+"""
+Markdown table of the non-zero incomes.
+"""
+function inctostr( incs :: AbstractVector; round_inc :: Bool = true ) :: String
+    s = """
+    |            |              |
+    |:-----------|-------------:|
+    """
+    for i in instances( Income )
+        if incs[i] != 0
+            m = round_inc ? md_format( incs[i] ) : "$(incs[i])"
+            s *= "|**$(iname(i))**|$m|\n"
+        end
+    end
+    return s * "\n"
+end
+
+non_zeros( incs :: AbstractVector ) :: Vector{Tuple} =
+    Tuple[( iname(i), incs[i] ) for i in instances( Income ) if incs[i] != 0]
+
+isettostr( iset ) :: String = join( ( iname(i) * "\n" for i in iset ))
+
+# --- income definitions for taxes and benefits ---------------------------------
+# Translated mechanically from STBIncomes (old name => new via
+# ~/julia/claude/incomes-crosswalk.csv), comments and FIXMEs kept, so the
+# memberships are the old ones; see test/income_enum_tests.jl.
+
+const NET_COST = IncludedItems(
+    BENEFITS, [income_tax, national_insurance, local_taxes, other_tax] )
+
+export LEGACY_MT_INCOME
+export GROSS_INCOME
+export LEGACY_HB_INCOME
+export LEGACY_PC_INCOME
+export LEGACY_SAVINGS_CREDIT_INCOME
+export DIVIDEND_INCOME
+export EXEMPT_INCOME
+export ALL_TAXABLE_INCOME
+export NON_SAVINGS_INCOME
+export SAVINGS_INCOME
+export PROPERTY_INCOME
+export DEFAULT_PASSPORTED_BENS
+export UC_OTHER_INCOME
+export UC_EARNED_INCOME 
+export EMPTY_INCOME_SET
+
+const SAVINGS_INCOME = IncomeSet([bank_interest, bond_and_gilt_interest,other_investment_income])
+const EMPTY_INCOME_SET = IncomeSet([])
+const PROPERTY_INCOME = EMPTY_INCOME_SET
+
+#= 
+TODO check this carefully against WTC,PC and IS chapters
+note this doesn't include wages and TaxBenefitSystem
+which are handled in the `calc_incomes` function.   
+poss. have 2nd complete version for WTC/CTC
+=#
+const UC_EARNED_INCOME = IncludedItems(
+    [   
+        wages
+        # se treated seperately
+    ],
+    [
+        income_tax,
+        national_insurance,
+        employee_pension_contributions # !! NOTE THIS IS NOT GROSSED UP, see: CPAG 118
+        ## ? student loan repayments?
+    ]
+)
+
+export 
+    LEGACY_CAP_BENEFITS,
+    UC_CAP_BENEFITS,
+    BEN_CAP_EXEMPTION_BENEFITS
+
+const COMMON_CAP_BENEFITS = IncomeSet([
+    esa_contributory,
+    jsa_contributory,
+    widows_payment,
+    maternity_allowance,
+    incapacity_benefit,
+    child_benefit,
+    severe_disability_allowance
+])
+
+const UC_CAP_BENEFITS = IncomeSet(union([universal_credit], COMMON_CAP_BENEFITS ))
+
+const LEGACY_CAP_BENEFITS = IncomeSet(union(
+    [housing_benefit,
+        child_tax_credit,
+        esa_income_related,
+        jsa_income_based,
+        income_support], 
+        COMMON_CAP_BENEFITS
+))
+
+# see CPAG 2024/5 p1131
+# Written out rather than built from SICKNESS_ILLNESS, which now includes ESA:
+# these are the old STBIncomes UK_SICKNESS_ILLNESS + SCOTTISH_SICKNESS_BENEFITS.
+const BEN_CAP_EXEMPTION_BENEFITS = IncomeSet([
+    severe_disability_allowance, attendance_allowance, carers_allowance,
+    industrial_injuries_disablement_benefit, incapacity_benefit,
+    pip_daily_living, pip_mobility, dla_care, dla_mobility,
+    carers_allowance_supplement, carer_support_payment, cdp_care, cdp_mobility,
+    pension_age_disability_payment, adp_daily_living, adp_mobility,
+    war_widows_pension ])
+
+# FIXME check these lists again very carefully indeed.
+# FIXME the CPAG guide describes a very convoluted way
+# of calculating, which requires 2 lists of earned and unearned income
+# I think that's important just for 
+const UC_OTHER_INCOME = IncomeSet([   
+        # wages,
+        # self_employment_income, # counts, but see minimum level of earnings regs 19/20 p119
+        other_income,
+        carers_allowance,
+        maintenance_received, # FIXME THERE IS A 15 DISREGARD SEE PP 438
+        education_allowances,
+        foster_care_payments,
+        state_pension,
+        private_pensions,
+        bereavement_support_payment,
+        war_widows_pension,
+        jsa_contributory, ## CONTRIBUTION BASED Only
+        esa_contributory,
+        industrial_injuries_disablement_benefit,
+        incapacity_benefit,
+        maternity_allowance,
+        maternity_grant,
+        funeral_payment,
+        other_state_benefits,
+        trade_union_sick_and_strike_pay,
+        friendly_society_benefits,
+        # working_tax_credit,
+        private_sickness_scheme,
+        accident_insurance,
+        hospital_savings_scheme,
+        training_allowances,
+        guardians_allowance,
+        widows_payment,
+        unemployment_insurance ])
+## FIXME CHECK THIS list
+## NOTE wages, se are treated seperately
+const LEGACY_MT_INCOME = IncludedItems(
+    [
+        other_income,
+        carers_allowance,
+        maintenance_received, # FIXME THERE IS A 15 DISREGARD SEE PP 438
+        education_allowances,
+        foster_care_payments,
+        state_pension,
+        private_pensions,
+        bereavement_support_payment,
+        war_widows_pension,
+        esa_contributory,
+        jsa_contributory, ## CONTRIBUTION BASED Only
+        industrial_injuries_disablement_benefit,
+        incapacity_benefit,
+        maternity_allowance,
+        maternity_grant,
+        funeral_payment,
+        other_state_benefits,
+        trade_union_sick_and_strike_pay,
+        friendly_society_benefits,
+        working_tax_credit ,
+        private_sickness_scheme,
+        accident_insurance,
+        hospital_savings_scheme,
+        training_allowances,
+        guardians_allowance,
+        widows_payment,
+        unemployment_insurance 
+    ],
+    [
+        student_loan_repayments,
+        maintenance_paid
+    ]
+)
+
+const GROSS_INCOME = IncludedItems(
+    [
+        wages,
+        self_employment_income,
+        odd_jobs,
+        private_pensions,
+        national_savings,
+        bank_interest,
+        dividends,
+        isa_income,
+        property_income,
+        royalties,
+        bond_and_gilt_interest,
+        other_investment_income,
+        other_income,
+        maintenance_received,
+        private_sickness_scheme,
+        accident_insurance,
+        hospital_savings_scheme,
+        unemployment_insurance,
+        permanent_health_insurance,
+        other_sickness_insurance,
+        critical_illness_cover,
+        trade_union_sick_and_strike_pay
+    ],
+    [
+        health_insurance_premiums,
+        maintenance_paid,
+        trade_union_subscriptions,
+        friendly_society_subscriptions,
+        work_expenses,
+        avcs,
+        other_deductions,
+        loan_repayments,
+        employee_pension_contributions,
+        employer_pension_contributions
+    ]
+)
+
+const LEGACY_HB_INCOME = union( LEGACY_MT_INCOME.included, 
+    # since these are passported this should only
+    # ever matter if we have a 'passporting' switch
+    # and it's turned off, but anyway ....       
+    [
+    income_support,
+    jsa_contributory,
+    jsa_income_based,
+    esa_income_related,
+    esa_contributory,
+    child_tax_credit ] )
+
+const LEGACY_PC_INCOME = IncomeSet(setdiff(LEGACY_MT_INCOME.included, [working_tax_credit] ))
+
+const LEGACY_SAVINGS_CREDIT_INCOME = IncomeSet(setdiff( LEGACY_MT_INCOME.included,
+    [ working_tax_credit,
+    incapacity_benefit,
+    esa_contributory,
+    # TODO CHECK BOTH?
+    jsa_contributory,
+    maternity_allowance,
+    maintenance_received ]))
+
+const DIVIDEND_INCOME = IncomeSet([ dividends ])
+
+const EXEMPT_INCOME = IncomeSet([
+    # taxable benefits:
+    # https://www.gov.uk/income-tax/taxfree-and-taxable-state-benefits
+    adp_daily_living,
+    adp_mobility,
+    armed_forces_compensation_scheme,
+    attendance_allowance,
+    child_benefit,
+    cdp_care,
+    cdp_mobility,
+    child_tax_credit,
+    esa_contributory,
+    council_tax_reduction,
+    dla_mobility,
+    dla_care,
+    free_school_meals,
+    funeral_payment,
+    guardians_allowance,
+    housing_benefit,
+    incapacity_benefit, # 1st 24 weeks
+    income_support,
+    industrial_injuries_disablement_benefit,
+    maternity_allowance,
+    maternity_grant,
+    jsa_income_based,
+    other_scottish_benefits,
+    pension_age_disability_payment,
+    pension_credit,
+    permanent_health_insurance,
+    pip_daily_living,
+    pip_mobility,
+    savings_credit,
+    severe_disability_allowance,
+    scottish_child_payment,
+    student_grants,
+    student_loans,
+    universal_credit,
+    war_widows_pension,
+    winter_heating_payment,
+    working_tax_credit,
+    # NEW: members not in STBIncomes, so never taxed by the old model; all tax-free
+    child_winter_heating_payment, cost_of_living_payment, job_start_payment,
+    local_welfare_assistance, school_clothing_grant, troubles_disablement_payment ])
+
+const ALL_TAXABLE_INCOME = IncomeSet(setdiff( ALL_INCOMES, EXEMPT_INCOME ))
+const NON_SAVINGS_INCOME = IncomeSet(setdiff( ALL_TAXABLE_INCOME, DIVIDEND_INCOME, SAVINGS_INCOME ))
+
+const DEFAULT_PASSPORTED_BENS = IncomeSet([
+        income_support,
+        esa_income_related,
+        jsa_income_based,
+        pension_credit ])
+
 
 end # module

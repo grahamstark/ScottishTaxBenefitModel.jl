@@ -61,4 +61,49 @@ const ALL_MEMBERS = Set( instances( Inc.Income ) )
         @test Inc.income_col( Inc.wages ) == :income_wages
         @test Inc.income_col( Inc.scottish_child_payment ) == :income_scottish_child_payment
     end
+
+    @testset "model API: IncomesArray, isum, IncludedItems" begin
+        a = Inc.make_a( Float64 )
+        @test length( a ) == Inc.INC_ARRAY_SIZE == length( ALL_MEMBERS )
+        @test all( iszero, a )
+        a[Inc.wages] = 300.0
+        a.income_tax = 40.0
+        a[Inc.national_insurance] = 20.0
+        a[Inc.child_benefit] = 25.0
+        @test Inc.isum( a, [Inc.wages, Inc.child_benefit] ) == 325.0
+        @test Inc.isum( a, [Inc.wages]; deducted = [Inc.income_tax] ) == 260.0
+        net = Inc.IncludedItems( [Inc.wages, Inc.child_benefit], [Inc.income_tax, Inc.national_insurance] )
+        @test net.included isa Inc.IncomeSet
+        @test Inc.isum( a, net ) == 265.0
+        # NET_COST: benefits paid less taxes collected
+        @test Inc.isum( a, Inc.NET_COST ) == 25.0 - 60.0
+        # works on a Dict too (all keys present)
+        @test Inc.isum( Dict( Inc.wages => 1.0, Inc.avcs => 2.0 ), [Inc.wages, Inc.avcs] ) == 3.0
+        @test Inc.any_positive( a, [Inc.avcs, Inc.wages] )
+        @test ! Inc.any_positive( a, [Inc.avcs, Inc.state_pension] )
+        @test Inc.iname( Inc.pip_daily_living ) == "Pip Daily Living"
+        @test Inc.non_zeros( a )[1] == ( "Wages", 300.0 )
+        @test length( Inc.non_zeros( a ) ) == 4
+        @test occursin( "|**Child Benefit**|", Inc.inctostr( a ))
+    end
+
+    @testset "income definitions for taxes and benefits" begin
+        # new members not in the old model are tax-free, so taxable income is unchanged
+        @test isempty( intersect( Inc.ALL_TAXABLE_INCOME, Inc.IncomeSet([
+            Inc.cost_of_living_payment, Inc.job_start_payment, Inc.school_clothing_grant,
+            Inc.child_winter_heating_payment, Inc.local_welfare_assistance,
+            Inc.troubles_disablement_payment ])))
+        @test Inc.wages ∈ Inc.ALL_TAXABLE_INCOME
+        @test Inc.dividends ∈ Inc.DIVIDEND_INCOME && Inc.dividends ∉ Inc.NON_SAVINGS_INCOME
+        @test isempty( intersect( Inc.NON_SAVINGS_INCOME, Inc.SAVINGS_INCOME ))
+        # the benefit cap exemptions don't follow SICKNESS_ILLNESS's new ESA membership
+        @test Inc.esa_contributory ∈ Inc.SICKNESS_ILLNESS
+        @test Inc.esa_contributory ∉ Inc.BEN_CAP_EXEMPTION_BENEFITS
+        @test Inc.adp_daily_living ∈ Inc.BEN_CAP_EXEMPTION_BENEFITS
+        @test Inc.jsa_contributory ∈ Inc.UC_CAP_BENEFITS
+        @test Inc.jsa_income_based ∈ Inc.LEGACY_CAP_BENEFITS && Inc.jsa_income_based ∉ Inc.UC_CAP_BENEFITS
+        @test Inc.working_tax_credit ∈ Inc.LEGACY_MT_INCOME.included
+        @test Inc.working_tax_credit ∉ Inc.LEGACY_PC_INCOME
+        @test Inc.employee_pension_contributions ∈ Inc.UC_EARNED_INCOME.deducted
+    end
 end

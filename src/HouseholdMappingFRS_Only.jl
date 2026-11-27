@@ -243,7 +243,7 @@ function create_adults(
         model_adult.age_started_first_job = safe_assign( frs_person.jobbyr )
         # This IGNORES the WID field and should use financial year as changeover
         # FIXME check this
-        if(model_adult.income_bereavement_support > 0)||
+        if(model_adult.income_bereavement_support_payment > 0)||
            (model_adult.income_widows_payment > 0)
            if( year >= 2017 ) # || (year == 2017 && month > 3)
             model_adult.type_of_bereavement_allowance = widowed_parents
