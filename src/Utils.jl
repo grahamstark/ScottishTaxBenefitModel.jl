@@ -76,7 +76,15 @@ export
    uprate_struct!,
    get_data_version
 
-const ARTIFACT_DIR = "/mnt/data/ScotBen/artifacts/"
+#
+# Where unpacked artifacts live. With SCOTBEN_DATA_DEVELOPING set, data is read
+# straight from directories here instead of via Artifacts.jl. SCOTBEN_ARTIFACT_DIR
+# overrides the location, e.g. to try a new-format dataset without touching the
+# directory releases are built from.
+#
+const ARTIFACT_DIR = "/mnt/data/ScotBen/artifacts/" # the default; use artifact_dir()
+# A function, not a const: a const would be fixed when the package is precompiled.
+artifact_dir() :: String = get( ENV, "SCOTBEN_ARTIFACT_DIR", ARTIFACT_DIR )
 
 function get_data_version()::VersionNumber
    return if haskey(ENV,"SCOTBEN_DATA_VERSION")
@@ -124,7 +132,7 @@ an env variable, the directory we build the artifacts in.
 """
 function qualified_artifact( artname :: String )
    return if haskey(ENV,"SCOTBEN_DATA_DEVELOPING") # we're writing direct into the development directory
-      joinpath(ARTIFACT_DIR,artname)
+      joinpath(artifact_dir(),artname)
    else
       @artifact_str(get_artifact_name( artname ))
    end
@@ -148,7 +156,7 @@ function make_artifact(;
    full_artifact_name, filename = get_artifact_name( artifact_name, is_windows )
    # version = Pkg.project().version
    gzip_file_name = "$(filename).tar.gz"
-   dir = ARTIFACT_DIR 
+   dir = artifact_dir() 
    if is_windows # windows defender 
          artifact_server_upload = @load_preference( "local-artifact_server_upload_windows" )
          artifact_server_url = @load_preference( "local-artifact_server_url_windows" )
