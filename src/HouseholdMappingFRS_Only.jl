@@ -4,6 +4,7 @@
 # FIXME too many different assignment and comparison functions - simplify
 #
 using DataFrames
+using Dates
 using Revise # NOTE!! Revise not a ScottishTaxBenefit model direct dependency, but this is script
 using CSV
 using ArgCheck
@@ -14,6 +15,7 @@ using .Definitions
 using .RunSettings
 using .Randoms: mybigrandstr
 using .GeneralTaxComponents: RateBands
+import ScottishTaxBenefitModel.Incomes as Inc   # qualified: names clash with Definitions
 
 # note: `includet` needs Revise loaded into the session
 # includet( "frs_hbai_creation_libs.jl")
@@ -170,13 +172,13 @@ function create_adults(
         # FIXME CHECK THIS - adding PENCONT and also from work pension contributions - double counting?
         (employee,employer) = process_penprovs(a_penprov)
 
-        model_adult.income_pension_contributions_employee = safe_inc( employee, model_adult.income_pension_contributions_employee )
-        model_adult.income_pension_contributions_employer = safe_inc( employer, model_adult.income_pension_contributions_employer )
+        model_adult.income_employee_pension_contributions = safe_inc( employee, model_adult.income_employee_pension_contributions )
+        model_adult.income_employer_pension_contributions = safe_inc( employer, model_adult.income_employer_pension_contributions )
         
         map_investment_income!(model_adult, an_account)
-        model_adult.income_property = safe_inc(0.0, frs_person.royyr1)
+        model_adult.income_property_income = safe_inc(0.0, frs_person.royyr1)
         if safe_compare_eq(frs_person.rentprof,2) # it's a loss
-            model_adult.income_property *= -1 # a loss
+            model_adult.income_property_income *= -1 # a loss
         end
         model_adult.income_royalties = safe_inc(0.0, frs_person.royyr2)
         model_adult.income_other_income = safe_inc(0.0, frs_person.royyr3) # sleeping partners
@@ -186,8 +188,8 @@ function create_adults(
         ) # overseas pensions
         # payments from charities, bbysitting ..
         # model_adult.income_other_income = safe_inc( model_adult.income_other_income, frs_person.[x]
-        model_adult.income_alimony_and_child_support_received,
-        model_adult.income_alimony_and_child_support_paid = map_alimony(
+        model_adult.income_maintenance_received,
+        model_adult.income_maintenance_paid = map_alimony(
             frs_person,
             a_maint )
 
@@ -241,7 +243,7 @@ function create_adults(
         model_adult.age_started_first_job = safe_assign( frs_person.jobbyr )
         # This IGNORES the WID field and should use financial year as changeover
         # FIXME check this
-        if(model_adult.income_bereavement_allowance_or_widowed_parents_allowance_or_bereavement > 0)||
+        if(model_adult.income_bereavement_support > 0)||
            (model_adult.income_widows_payment > 0)
            if( year >= 2017 ) # || (year == 2017 && month > 3)
             model_adult.type_of_bereavement_allowance = widowed_parents
@@ -267,15 +269,15 @@ function create_adults(
         # illness benefit levels
         # See the note on this in docs/
         # see docs/scottish-benefit-notes.md
-        dlacare = coalesce( model_adult.income_dlaself_care, 0.0 ) +
-            coalesce( model_adult.income_child_disability_payment_care )
-        dlamob = coalesce( model_adult.income_dlamobility, 0.0 ) +
-            coalesce( model_adult.income_child_disability_payment_mobility )
+        dlacare = coalesce( model_adult.income_dla_care, 0.0 ) +
+            coalesce( model_adult.income_cdp_care )
+        dlamob = coalesce( model_adult.income_dla_mobility, 0.0 ) +
+            coalesce( model_adult.income_cdp_mobility )
         aa = coalesce( model_adult.income_attendance_allowance, 0.0 ) +
-            coalesce( model_adult.income_pension_age_disability, 0.0 )
-        pipdaily = coalesce( model_adult.income_personal_independence_payment_daily_living, 0.0 )+
+            coalesce( model_adult.income_pension_age_disability_payment, 0.0 )
+        pipdaily = coalesce( model_adult.income_pip_daily_living, 0.0 )+
             coalesce( model_adult.income_adp_daily_living, 0.0 )
-        pipmobility = coalesce( model_adult.income_personal_independence_payment_mobility, 0.0 ) +
+        pipmobility = coalesce( model_adult.income_pip_mobility, 0.0 ) +
             coalesce( model_adult.income_adp_mobility, 0.0 )
         model_adult.dlaself_care_type = LowMiddleHigh(map123( dlacare, [30, 60 ] ))
         model_adult.dlamobility_type = LowMiddleHigh(map123( dlamob, [30] ))
@@ -409,9 +411,9 @@ function create_household(
 
         sernum = hh.sernum
         hhno += 1
-        dd = split(hh.intdate, "/")
-        hh_model[hhno, :interview_year] = parse(Int64, dd[3])
-        interview_month = parse(Int8, dd[1])
+        interview_date = parse_frs_date( hh.intdate )
+        hh_model[hhno, :interview_year] = Dates.year( interview_date ) # `year` is an argument here
+        interview_month = Int8( Dates.month( interview_date ))
         hh_model[hhno, :interview_month] = interview_month
         hh_model[hhno, :quarter] = div(interview_month - 1, 3) + 1
 
@@ -498,11 +500,26 @@ function loadfrsx(which::AbstractString, year )::DataFrame
 end
 
 """
+FRS interview dates (`househol.INTDATE`): text "m/d/yyyy" up to 2023/24, then
+from 2024/25 an integer count of days since 1 Jan 1960 (the Stata/SAS
+convention; checked: 2024/25 values run from 1 Apr 2024 to 11 Apr 2025).
+"""
+function parse_frs_date( d :: AbstractString ) :: Date
+    m, dy, y = parse.( Int, split( d, "/" ))
+    return Date( y, m, dy )
+end
+parse_frs_date( d :: Integer ) :: Date = Date( 1960, 1, 1 ) + Day( d )
+
+"""
 
 Main entry point for data creation. Creates UK - wide datasets; scottish subset is made later.
 
+`outdir` is required and explicit (no default), so a build can't overwrite the
+data the model is using; it's created if needed.
+
 """
-function create_data(;years :: UnitRange )
+function create_data(; years :: UnitRange, outdir :: AbstractString )
+    mkpath( outdir )
     for year in years
             print("on year $year ")
         y = year - 2000
@@ -576,11 +593,14 @@ function create_data(;years :: UnitRange )
             mortcont,
             owner,
             frsx )
+        # needs each household's region, so done once households exist
+        apply_scottish_equivalents!( model_people, model_households; children=false )
+        apply_scottish_equivalents!( model_children, model_households; children=true )
         println( "on year $year")
         println( "hhlds")
         append = year > years[1]
-        CSV.write("$(MODEL_DATA_DIR)/actual_data/model_households-$(years[begin])-$(years[end])-w-enums-2.tab", model_households, delim = "\t", append=append)
-        CSV.write("$(MODEL_DATA_DIR)/actual_data/model_people-$(years[begin])-$(years[end])-w-enums-2.tab", model_people, delim = "\t", append=append)
-        CSV.write("$(MODEL_DATA_DIR)/actual_data/model_people-$(years[begin])-$(years[end])-w-enums-2.tab", model_children, delim = "\t", append=true)    
+        CSV.write( joinpath( outdir, "model_households-$(years[begin])-$(years[end])-w-enums-2.tab"), model_households, delim = "\t", append=append)
+        CSV.write( joinpath( outdir, "model_people-$(years[begin])-$(years[end])-w-enums-2.tab"), model_people, delim = "\t", append=append)
+        CSV.write( joinpath( outdir, "model_people-$(years[begin])-$(years[end])-w-enums-2.tab"), model_children, delim = "\t", append=true)
     end    
 end

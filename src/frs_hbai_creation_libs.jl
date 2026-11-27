@@ -10,6 +10,9 @@ using .Definitions
 using .RunSettings
 using .Randoms: mybigrandstr
 using .GeneralTaxComponents: RateBands
+# The single income enum, qualified: its member names clash with
+# Definitions.Incomes_Type's until that's removed.
+import ScottishTaxBenefitModel.Incomes as Inc
 #
 #
 #
@@ -358,106 +361,7 @@ function make_jsa_type( frs_res::DataFrame, sernum :: Integer, benunit  :: Integ
         pay_includes_mileage = fill( false, n ), # Vector{Union{Integer,Missing}}(missing, n),
         pay_includes_motoring_expenses = fill( false, n ), # Vector{Union{Integer,Missing}}(missing, n),
 
-        income_wages = zeros(n),
-        income_self_employment_income = zeros(n),
-        income_self_employment_expenses = zeros(n),
-        income_self_employment_losses = zeros(n),
-        income_odd_jobs = zeros(n),
-        income_private_pensions = zeros(n),
-        income_national_savings = zeros(n),
-        income_bank_interest = zeros(n),
-        income_stocks_shares = zeros(n),
-        income_individual_savings_account = zeros(n),
         # income_dividends = zeros(n),
-        income_property = zeros(n),
-        income_royalties = zeros(n),
-        income_bonds_and_gilts = zeros(n),
-        income_other_investment_income = zeros(n),
-        income_other_income = zeros(n),
-        income_alimony_and_child_support_received = zeros(n),
-        income_health_insurance = zeros(n),
-        income_alimony_and_child_support_paid = zeros(n),
-        income_care_insurance = zeros(n),
-        income_trade_unions_etc = zeros(n),
-        income_friendly_societies = zeros(n),
-        income_work_expenses = zeros(n),
-        income_avcs = zeros(n),
-        income_other_deductions = zeros(n),
-        income_loan_repayments = zeros(n),
-        income_student_loan_repayments = zeros(n),
-        income_pension_contributions_employer = zeros(n),
-        income_pension_contributions_employee = zeros(n),
-        income_education_allowances = zeros(n),
-        income_foster_care_payments = zeros(n),
-        income_student_grants = zeros(n),
-        income_student_loans = zeros(n),
-        income_income_tax = zeros(n),
-        income_national_insurance = zeros(n),
-        income_local_taxes = zeros(n),
-        income_free_school_meals = zeros(n),
-        income_dlaself_care = zeros(n),
-        income_dlamobility = zeros(n),
-        income_child_benefit = zeros(n),
-        income_pension_credit = zeros(n),
-        income_state_pension = zeros(n),
-        income_bereavement_allowance_or_widowed_parents_allowance_or_bereavement = zeros(n),
-        income_armed_forces_compensation_scheme = zeros(n),
-        income_war_widows_or_widowers_pension = zeros(n),
-        income_severe_disability_allowance = zeros(n),
-        income_attendance_allowance = zeros(n),
-        income_carers_allowance = zeros(n),
-        income_jobseekers_allowance = zeros(n),
-        income_industrial_injury_disablement_benefit = zeros(n),
-        income_employment_and_support_allowance = zeros(n),
-        income_incapacity_benefit = zeros(n),
-        income_income_support = zeros(n),
-        income_maternity_allowance = zeros(n),
-        income_maternity_grant_from_social_fund = zeros(n),
-        income_funeral_grant_from_social_fund = zeros(n),
-        income_any_other_ni_or_state_benefit = zeros(n),
-        income_trade_union_sick_or_strike_pay = zeros(n),
-        income_friendly_society_benefits = zeros(n),
-        income_private_sickness_scheme_benefits = zeros(n),
-        income_accident_insurance_scheme_benefits = zeros(n),
-        income_hospital_savings_scheme_benefits = zeros(n),
-        income_government_training_allowances = zeros(n),
-        income_guardians_allowance = zeros(n),
-        income_widows_payment = zeros(n),
-        income_unemployment_or_redundancy_insurance = zeros(n),
-        income_winter_fuel_payments = zeros(n),
-        income_child_winter_heating_assistance_payment = zeros(n),
-        income_dwp_third_party_payments_is_or_pc = zeros(n),
-        income_dwp_third_party_payments_jsa_or_esa = zeros(n),
-        income_social_fund_loan_repayment_from_is_or_pc = zeros(n),
-        income_social_fund_loan_repayment_from_jsa_or_esa = zeros(n),
-        income_extended_hb = zeros(n),
-        income_permanent_health_insurance = zeros(n),
-        income_any_other_sickness_insurance = zeros(n),
-        income_critical_illness_cover = zeros(n),
-        income_working_tax_credit = zeros(n),
-        income_child_tax_credit = zeros(n),
-        income_working_tax_credit_lump_sum = zeros(n),
-        income_child_tax_credit_lump_sum = zeros(n),
-        income_housing_benefit = zeros(n),
-        income_universal_credit = zeros(n),
-        income_personal_independence_payment_daily_living = zeros(n),
-        income_personal_independence_payment_mobility = zeros(n),
-        income_a_loan_from_the_dwp_and_dfc = zeros(n),
-        income_a_loan_or_grant_from_local_authority = zeros(n),
-        income_social_fund_loan_uc = zeros(n),
-        income_other_benefits = zeros(n),
-        income_scottish_child_payment = zeros(n),
-        income_job_start_payment = zeros(n),
-        income_troubles_permanent_disablement = zeros(n),
-        income_child_disability_payment_care = zeros(n),
-        income_child_disability_payment_mobility = zeros(n),
-        income_pupil_development_grant = zeros(n),
-        income_adp_daily_living = zeros(n),
-        income_adp_mobility = zeros(n),
-        income_pension_age_disability = zeros(n),
-        income_carers_allowance_supplement = zeros(n),
-        income_carers_support_payment = zeros(n),
-        income_discretionary_housing_payment = zeros(n),
         # FIXME next 4 shouldn't be needed
         wages_frs = zeros(n), # Vector{Union{Real,Missing}}(missing, n),
         self_emp_frs = zeros(n), # Vector{Union{Real,Missing}}(missing, n),
@@ -562,6 +466,12 @@ function make_jsa_type( frs_res::DataFrame, sernum :: Integer, benunit  :: Integ
         relationship_15 = fill( Missing_Relationship, n ), #
         onerand = fill( "", n ) # Vector{String}(undef,n)
     )
+    # One income column per `Income` member, named `income_<member>`. Generated
+    # from the enum so the columns can't drift from it.
+    for i in instances( Inc.Income )
+        pers[!, Inc.income_col(i)] = zeros(n)
+    end
+    return pers
 end
 
 const HH_TYPE_HINTS = [
@@ -697,88 +607,39 @@ function infer_national_savings_income( nsamt :: Integer )::Real
     NSAMT_ENUM_MIDPOINTS[ nsamt ]*NS_RATE
 end
 
+"""
+Investment income from the accounts records, via `Inc.FRS_ACCOUNT_MAP`.
+For National Savings the FRS records the amount held (NSAMT), not the
+interest, so that's inferred; National Savings records without NSAMT get no
+income (as before). An account code not in the map is an error.
+"""
 function map_investment_income!(model_adult::DataFrameRow, accounts::DataFrame)
-    naccts = size(accounts)[1]
-
-    model_adult.income_national_savings = 0.0
-    model_adult.income_bank_interest = 0.0
-    model_adult.income_stocks_shares = 0.0
-    model_adult.income_individual_savings_account = 0.0
-    model_adult.income_property = 0.0
-    model_adult.income_royalties = 0.0
-    model_adult.income_bonds_and_gilts = 0.0
-    model_adult.income_other_investment_income = 0.0
-
-
-    for i in 1:naccts
+    # zero everything the map can write to, plus property and royalties,
+    # which are set from the adult record straight afterwards
+    for i in union( Set( values( Inc.FRS_ACCOUNT_MAP )), [Inc.property_income, Inc.royalties] )
+        model_adult[Inc.income_col(i)] = 0.0
+    end
+    for i in 1:size(accounts)[1]
         v = max(0.0, xparse(accounts[i, :accint])) # FIXME national savings stuff appears to be coded -1 for missing
         if safe_compare_eq(accounts[i, :invtax],1)
             # FIXME is this right for dividends anymore?
             v /= 0.8
         end
-        # FIXME building society - check with other models
-        # FIXME go over assignment to broad types against income
-        # tax book
-        atype = Account_Type(xparse(accounts[i, :account];default=-1))
+        code = xparse(accounts[i, :account];default=-1)
         nsamt = xparse(accounts[i, :nsamt])
-        #
-        # for national savings, amount held is recorded
-        # for the rest acctoint = interest pw from account
         if nsamt > 0
             model_adult.income_national_savings +=
                 infer_national_savings_income( nsamt ) # FIXME appears to be all zero!
-        elseif atype in [
-            Current_account,
-            Basic_Account,
-            NSB_Investment_account,
-            NSB_Direct_Saver
-
-        ]
-            model_adult.income_bank_interest += v
-        elseif atype in [
-            National_Savings_capital_bonds,
-            Index_Linked_National_Savings_Certificates,
-            Fixed_Interest_National_Savings_Certificates,
-            National_Savings_income_bonds,
-            National_Savings_deposit_bonds
-        ]
-            ## this should never happen given, but does..
-            # the weird way the FRS records National Savings as stocks
-            # nsamt should always be set for these records & handled above.
-            # @assert false
-            # println( "atype = $atype but nsamt is $nsamt" )
-        elseif atype in [
-            Stocks_Shares_Bonds_etc,
-            Member_of_Share_Club]
-            model_adult.income_stocks_shares += v
-        elseif atype in [ISA]
-            model_adult.income_individual_savings_account += v
-        elseif atype in [
-            SAYE,
-            Savings_investments_etc,
-            Unit_or_Investment_Trusts,
-            Endowment_Policy_Not_Linked,
-            Profit_sharing,
-            Credit_Unions,
-            Yearly_Plan,
-            Premium_bonds,
-            Company_Share_Option_Plans,
-            Post_Office_Card_Account,
-            Pensioners_Guaranteed_Bonds,
-            Informal_Assets,            
-            Friendly_Society_Investment
-        ]
-            model_adult.income_other_investment_income += v
-        elseif atype in [
-            Guaranteed_Equity_Bond,
-            Fixed_Rate_Savings_or_Guaranteed_Income_or_Guaranteed_Growth_Bonds,
-            First_Option_bonds,
-            Government_Gilt_Edged_Stock]
-            model_adult.income_bonds_and_gilts += v
-        else
-            @assert false "failed to map $atype"
+            continue
         end
-    end # accounts loop
+        haskey( Inc.FRS_ACCOUNT_MAP, code ) ||
+            error( "FRS accounts.ACCOUNT code $code is not in Incomes.FRS_ACCOUNT_MAP" )
+        inc = Inc.FRS_ACCOUNT_MAP[code]
+        # National Savings without NSAMT: shouldn't happen, but does; no income
+        inc == Inc.national_savings && continue
+        col = Inc.income_col( inc )
+        model_adult[col] += v
+    end
 end # map_investment_income
 
 function map_alimony(frs_person::DataFrameRow, a_maint::DataFrame)::Tuple
@@ -987,19 +848,19 @@ function process_job_rec!(model_adult::DataFrameRow, a_job::DataFrame)
     model_adult.principal_employment_type = Employment_Type(principal_employment_type)
     model_adult.public_or_private = Employment_Sector(public_or_private)
     ## FIXME look at this mapping again: pcodes
-    model_adult.income_health_insurance = health_insurance
+    model_adult.income_health_insurance_premiums = health_insurance
     # model_adult.income_# care_insurance  = # care_insurance
-    model_adult.income_trade_unions_etc = trade_unions_etc
-    model_adult.income_friendly_societies = friendly_societies
+    model_adult.income_trade_union_subscriptions = trade_unions_etc
+    model_adult.income_friendly_society_subscriptions = friendly_societies
     model_adult.income_work_expenses = work_expenses
-    model_adult.income_pension_contributions_employee = pension_contributions_employee
+    model_adult.income_employee_pension_contributions = pension_contributions_employee
     model_adult.income_avcs = avcs
     model_adult.income_other_deductions = other_deductions
     model_adult.income_student_loan_repayments = student_loan_repayments # fixme maybe "slrepamt" or "slreppd"
     model_adult.income_loan_repayments = loan_repayments # fixme maybe "slrepamt" or "slreppd"
 
     model_adult.income_self_employment_income = self_employment_income
-    model_adult.income_self_employment_expenses = self_employment_expenses
+    # self_employment_expenses: never set, so not an Income member
     model_adult.income_self_employment_losses = self_employment_losses
 
     model_adult.company_car_fuel_type = Fuel_Type(company_car_fuel_type)
@@ -1009,28 +870,70 @@ function process_job_rec!(model_adult::DataFrameRow, a_job::DataFrame)
 end
 
 """
-Convoluted - take the benefit enum, make ...
+Benefit receipts from the FRS benefits records, via `Inc.FRS_BENEFIT_MAP`.
+Used for adults and children.
+
+* Codes in `Inc.FRS_BENEFITS_IGNORED` are skipped; any other code not in the
+  map is an error, so a new FRS year can't silently lose a benefit (the old
+  version dropped every code above 97, PIP mobility: SCP, ADP, CDP ...).
+* JSA (14) and ESA (16) are split: contributory if `jsa_type`/`esa_type` says
+  so, otherwise income-based/income-related (including "both", and a receipt
+  with no recorded type). So `jsa_type`/`esa_type` must be set first.
+* Lump sums (`Inc.FRS_LUMP_SUM_PAYMENTS`, the Cost of Living Payments) are
+  converted to weekly equivalents, so `data_year` must be set first.
+* Scottish equivalents are applied later, by `apply_scottish_equivalents!`,
+  once the household's region is known.
+
 FIXME: some represent one-off payments (winter fuel..) so maybe weeklyise, but all that
 really matters is whether they are present
 """
-function process_benefits!( model_adult::DataFrameRow, a_benefits::DataFrame)
-    nbens = size(a_benefits)[1]
-    for i in instances(Incomes_Type)
-        if i >= dlaself_care && i <= personal_independence_payment_mobility
-            ikey = make_sym_for_frame("income", i)
-            model_adult[ikey] = 0.0
-        end
+function process_benefits!( model_person::DataFrameRow, a_benefits::DataFrame)
+    for i in union( Set( values( Inc.FRS_BENEFIT_MAP )), [Inc.jsa_income_based, Inc.esa_income_related] )
+        model_person[Inc.income_col(i)] = 0.0
     end
-    for b in 1:nbens
-        bno = a_benefits[b, :benefit]
-        if !(bno in [46, 47]) # 2015 receipt in last 6 months of tax credits
-            btype = Benefit_Type(bno)
-            # println( "bno=$bno BenefitType=$btype")
-            if btype <= Personal_Independence_Payment_Mobility
-                ikey = make_sym_for_frame("income", btype)
-                # println( "ikey=$ikey")
-                model_adult[ikey] = safe_inc(model_adult[ikey], a_benefits[b, :benamt])
+    for b in 1:size(a_benefits)[1]
+        code = a_benefits[b, :benefit]
+        haskey( Inc.FRS_BENEFITS_IGNORED, code ) && continue
+        haskey( Inc.FRS_BENEFIT_MAP, code ) ||
+            error( "FRS benefits.BENEFIT code $code (sernum $(a_benefits[b, :sernum])) is in neither "*
+                   "Incomes.FRS_BENEFIT_MAP nor Incomes.FRS_BENEFITS_IGNORED" )
+        inc = Inc.FRS_BENEFIT_MAP[code]
+        if inc == Inc.jsa_contributory && model_person.jsa_type != contributory_jsa
+            inc = Inc.jsa_income_based
+        elseif inc == Inc.esa_contributory && model_person.esa_type != contributory_jsa
+            inc = Inc.esa_income_related
+        end
+        amount = safe_inc( 0.0, a_benefits[b, :benamt] )
+        if haskey( Inc.FRS_LUMP_SUM_PAYMENTS, code ) # one-off payments => weekly equivalent
+            amount *= Inc.lump_sum_payments_per_year( code, model_person.data_year ) / 52.0
+        end
+        col = Inc.income_col( inc )
+        model_person[col] += amount
+    end
+end
+
+"""
+For people in Scottish households, move FRS receipts of UK benefits that
+Scotland has replaced into the Scottish member (`Inc.SCOTTISH_EQUIVALENTS`:
+PIP→ADP, DLA→CDP, AA→PADP, CA→CSP). For adults (`children=false`), DLA goes
+to ADP instead, since adults are moving from DLA to ADP, not CDP.
+
+Run after the disability `*_type` fields are set. Those are computed from the
+UK and Scottish amounts added together, so they're unaffected.
+"""
+function apply_scottish_equivalents!( people::DataFrame, households::DataFrame; children::Bool )
+    scots = Set( zip( households.data_year[households.region .== Scotland],
+                      households.hid[households.region .== Scotland] ))
+    adult_dla = Dict( Inc.dla_care => Inc.adp_daily_living, Inc.dla_mobility => Inc.adp_mobility )
+    for p in eachrow( people )
+        (p.data_year, p.hid) in scots || continue
+        for (uk, scot) in Inc.SCOTTISH_EQUIVALENTS
+            if ! children && haskey( adult_dla, uk )
+                scot = adult_dla[uk]
             end
+            ukcol, scotcol = Inc.income_col( uk ), Inc.income_col( scot )
+            p[scotcol] += p[ukcol]
+            p[ukcol] = 0.0
         end
     end
 end
