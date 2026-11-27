@@ -13,6 +13,14 @@ using Pkg
 #
 Random.seed!( 1 )
 
+include( "EnumeratedArrays.jl" )
+export EnumeratedArrays
+
+# The new single income enum. Deliberately NOT exported until the old enums
+# (Definitions.Incomes_Type, STBIncomes.Incomes) are removed: the module name
+# would clash with STBIncomes.Incomes, and its members with Incomes_Type's.
+# Use it qualified: `import ScottishTaxBenefitModel.Incomes as Inc`.
+include( "Incomes.jl" )
 
 include("Utils.jl" )
 export Utils
