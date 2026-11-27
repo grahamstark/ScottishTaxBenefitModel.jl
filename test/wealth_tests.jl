@@ -10,7 +10,7 @@ using .OtherTaxes: calculate_other_taxes!,calculate_wealth_tax!
 using .Results
 using .RunSettings
 using .SingleHouseholdCalculations
-using .STBIncomes
+using .Incomes
 using .STBOutput
 using .Utils
 
@@ -48,7 +48,7 @@ using StatsBase
         calculate_wealth_tax!( hres, hh, sys.wealth )
         aggregate!( hh, hres )
         println( hres.bus[1].pers[hd.pid].wealth )
-        @test hres.income[OTHER_TAX] ≈ max(0,w-sys.wealth.allowance) * sys.wealth.rates[1] * sys.wealth.weekly_rate
+        @test hres.income[other_tax] ≈ max(0,w-sys.wealth.allowance) * sys.wealth.rates[1] * sys.wealth.weekly_rate
         println( "hres.bhc_net_income=$(hres.bhc_net_income)" )
     end
     t = [0,0,0.0,0.0,90_000.00]
@@ -58,7 +58,7 @@ using StatsBase
         hres = do_one_calc( hh, sys, settings )
         aggregate!( hh, hres )
         println( hres.bus[1].pers[hd.pid].wealth )
-        @test hres.income[OTHER_TAX] ≈ max(0,w-sys.wealth.allowance) * sys.wealth.rates[1] * sys.wealth.weekly_rate
+        @test hres.income[other_tax] ≈ max(0,w-sys.wealth.allowance) * sys.wealth.rates[1] * sys.wealth.weekly_rate
         println( "hres.bhc_net_income=$(hres.bhc_net_income)" )
     end
 end

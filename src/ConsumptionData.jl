@@ -23,6 +23,7 @@ using LazyArtifacts
 
 using ScottishTaxBenefitModel
 using .Definitions
+using .Incomes
 using .GeneralTaxComponents
 using .ModelHousehold
 using .RunSettings

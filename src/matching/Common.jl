@@ -6,6 +6,7 @@ module Common
 using ScottishTaxBenefitModel
 using .RunSettings
 using .Definitions
+using .Incomes
 using .Utils
 
 using CSV,

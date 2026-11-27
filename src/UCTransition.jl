@@ -14,7 +14,7 @@ using .ModelHousehold
 using .Definitions
 using .Randoms: testp
 using .Results: tozero!, HouseholdResult, BenefitUnitResult, LMTResults, UCResults, has_any
-using .STBIncomes
+using .Incomes
 
 export 
     route_to_uc_or_legacy
@@ -73,9 +73,9 @@ function route_to_uc_or_legacy(
     else
         PROPS_ON_UC_V2._2024
     end
-    prob = if has_any( bures, WORKING_TAX_CREDIT, CHILD_TAX_CREDIT )
+    prob = if has_any( bures, working_tax_credit, child_tax_credit )
         targets.TAX_CREDITS
-    elseif has_any( bures, INCOME_SUPPORT, NON_CONTRIB_JOBSEEKERS_ALLOWANCE, NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE )
+    elseif has_any( bures, income_support, jsa_income_based, esa_income_related )
         targets.UNEMPLOYED_BENS
     else 
         1.0

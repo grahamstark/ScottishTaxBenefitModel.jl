@@ -680,12 +680,12 @@ end
             LocalWeightGeneration.make_model_dataframe_row!( 
                 ldf[hno,:], hh, hh.weight )
             for (pid,pers) in hh.people
-                w = get(pers.income,wages,0.0)
+                w = pers.income[wages]
                 if w > 0
                     wage += w*hh.weight 
                     nearners += hh.weight
                 end
-                s = get(pers.income,self_employment_income,0.0) 
+                s = pers.income[self_employment_income] 
                 if s != 0.0
                     se += s*hh.weight
                     nses += hh.weight

@@ -13,7 +13,7 @@ using Format
 using ScottishTaxBenefitModel
 using .ModelHousehold
 using .STBParameters
-using .STBIncomes
+using .Incomes
 using .Definitions
 using .GeneralTaxComponents
 using .SingleHouseholdCalculations

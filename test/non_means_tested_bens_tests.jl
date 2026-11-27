@@ -23,7 +23,7 @@ using .HistoricBenefits:
     make_benefit_ratios!
     
 
-using .STBIncomes
+using .Incomes
 using .Intermediate: 
     MTIntermediate, 
     apply_2_child_policy,
@@ -87,15 +87,15 @@ itsys_scot = get_default_it_system( year=2019, scotland=true )
     bures = hhres.bus[1]
     @test num_children( bu ) == 2
     calc_child_benefit!( bures, bu, cb )
-    @test bures.pers[hp].income[GUARDIANS_ALLOWANCE] == 0
-    @test bures.pers[hp].income[CHILD_BENEFIT] ≈ 34.40
+    @test bures.pers[hp].income[guardians_allowance] == 0
+    @test bures.pers[hp].income[child_benefit] ≈ 34.40
     # one of two is now non-related
     head.relationships[320190010302] = Other_relative
     calc_child_benefit!( bures, bu, cb )
-    @test bures.pers[hp].income[GUARDIANS_ALLOWANCE] == 17.20
-    @test bures.pers[hp].income[CHILD_BENEFIT] ≈ 34.40
+    @test bures.pers[hp].income[guardians_allowance] == 17.20
+    @test bures.pers[hp].income[child_benefit] ≈ 34.40
     # cap - 2k over so £20 pw reduction
-    head.income = Incomes_Dict{Float64}() # clear other incomes
+    head.income = make_a( Float64 ) # clear other incomes
     head.income[wages] = 55_000/WEEKS_PER_YEAR
     hhres = init_household_result( sph )
     bures = hhres.bus[1]
@@ -107,9 +107,9 @@ itsys_scot = get_default_it_system( year=2019, scotland=true )
         itsys_scot )
 
     calc_child_benefit!( bures, bu, cb )
-    @test bures.pers[hp].income[GUARDIANS_ALLOWANCE] == 17.20
-    @test bures.pers[hp].income[CHILD_BENEFIT] ≈ 34.40/2 
-    head.income = Incomes_Dict{Float64}() # clear other incomes
+    @test bures.pers[hp].income[guardians_allowance] == 17.20
+    @test bures.pers[hp].income[child_benefit] ≈ 34.40/2 
+    head.income = make_a( Float64 ) # clear other incomes
     head.income[wages] = 60_000/WEEKS_PER_YEAR
     hhres = init_household_result( sph )
     bures = hhres.bus[1]
@@ -121,8 +121,8 @@ itsys_scot = get_default_it_system( year=2019, scotland=true )
         itsys_scot )
 
     calc_child_benefit!( bures, bu, cb )
-    @test bures.pers[hp].income[GUARDIANS_ALLOWANCE] == 17.20
-    @test bures.pers[hp].income[CHILD_BENEFIT] ≈ 0.0
+    @test bures.pers[hp].income[guardians_allowance] == 17.20
+    @test bures.pers[hp].income[child_benefit] ≈ 0.0
 
 
 
@@ -255,7 +255,7 @@ end
     bu = get_benefit_units( sph )[1]
     head = get_head( bu )
     # old style 
-    head.income[bereavement_allowance_or_widowed_parents_allowance_or_bereavement] = 100.0
+    head.income[bereavement_support_payment] = 100.0
     head.bereavement_type = widowed_parents    
     make_benefit_ratios!( head, sph.interview_year, sph.interview_month )
     
@@ -358,7 +358,7 @@ end
     head = get_head(hh)
     bus = get_benefit_units(hh)
     calc_winter_fuel!( hres.bus[1], bus[1], intermed.buint[1], sys.nmt_bens.winter_fuel )
-    @test  hres.bus[1].pers[head.pid].income[WINTER_FUEL_PAYMENTS] ≈ 0.0
+    @test  hres.bus[1].pers[head.pid].income[winter_heating_payment] ≈ 0.0
 
     # 2. 81 gets full amount
     hh = get_example( cpl_w_2_children_hh )
@@ -375,7 +375,7 @@ end
     hres = init_household_result( hh )
     bus = get_benefit_units(hh)
     calc_winter_fuel!( hres.bus[1], bus[1], intermed.buint[1], sys.nmt_bens.winter_fuel )
-    @test  hres.bus[1].pers[head.pid].income[WINTER_FUEL_PAYMENTS] ≈ 305.10/WEEKS_PER_YEAR
+    @test  hres.bus[1].pers[head.pid].income[winter_heating_payment] ≈ 305.10/WEEKS_PER_YEAR
 
     # 3. Spouse also pensioner - same amount in total but split
     spouse.age = 68
@@ -390,8 +390,8 @@ end
     bus = get_benefit_units(hh)
     @show intermed.buint[1].age_oldest_adult intermed.buint[1].all_pension_age
     calc_winter_fuel!( hres.bus[1], bus[1], intermed.buint[1], sys.nmt_bens.winter_fuel )
-    @test  hres.bus[1].pers[head.pid].income[WINTER_FUEL_PAYMENTS] ≈ 305.10/(2*WEEKS_PER_YEAR)
-    @test  hres.bus[1].pers[spouse.pid].income[WINTER_FUEL_PAYMENTS] ≈ 305.10/(2*WEEKS_PER_YEAR)
+    @test  hres.bus[1].pers[head.pid].income[winter_heating_payment] ≈ 305.10/(2*WEEKS_PER_YEAR)
+    @test  hres.bus[1].pers[spouse.pid].income[winter_heating_payment] ≈ 305.10/(2*WEEKS_PER_YEAR)
 
     # 4. Head just retired smaller amount
     head.age = 68
@@ -406,19 +406,19 @@ end
     bus = get_benefit_units(hh)
     @show intermed.buint[1].age_oldest_adult intermed.buint[1].all_pension_age
     calc_winter_fuel!( hres.bus[1], bus[1], intermed.buint[1], sys.nmt_bens.winter_fuel )
-    @test hres.bus[1].pers[head.pid].income[WINTER_FUEL_PAYMENTS] ≈ 203.40/(2*WEEKS_PER_YEAR)
-    @test hres.bus[1].pers[spouse.pid].income[WINTER_FUEL_PAYMENTS] ≈ 203.40/(2*WEEKS_PER_YEAR)
+    @test hres.bus[1].pers[head.pid].income[winter_heating_payment] ≈ 203.40/(2*WEEKS_PER_YEAR)
+    @test hres.bus[1].pers[spouse.pid].income[winter_heating_payment] ≈ 203.40/(2*WEEKS_PER_YEAR)
 
     # 5. Knock the head off on income, but not the spouse.
     hres.bus[1].pers[head.pid].it.taxable_income = 35001/WEEKS_PER_YEAR
     calc_winter_fuel!( hres.bus[1], bus[1], intermed.buint[1], sys.nmt_bens.winter_fuel )
-    @test hres.bus[1].pers[head.pid].income[WINTER_FUEL_PAYMENTS] ≈ 0.0
-    @test hres.bus[1].pers[spouse.pid].income[WINTER_FUEL_PAYMENTS] ≈ 203.40/(2*WEEKS_PER_YEAR)
+    @test hres.bus[1].pers[head.pid].income[winter_heating_payment] ≈ 0.0
+    @test hres.bus[1].pers[spouse.pid].income[winter_heating_payment] ≈ 203.40/(2*WEEKS_PER_YEAR)
 
     # 6. Knock the spouse off also
     hres.bus[1].pers[spouse.pid].it.taxable_income = 35001/WEEKS_PER_YEAR
     calc_winter_fuel!( hres.bus[1], bus[1], intermed.buint[1], sys.nmt_bens.winter_fuel )
-    @test hres.bus[1].pers[head.pid].income[WINTER_FUEL_PAYMENTS] ≈ 0.0
-    @test hres.bus[1].pers[spouse.pid].income[WINTER_FUEL_PAYMENTS] ≈ 0.0
+    @test hres.bus[1].pers[head.pid].income[winter_heating_payment] ≈ 0.0
+    @test hres.bus[1].pers[spouse.pid].income[winter_heating_payment] ≈ 0.0
 
 end

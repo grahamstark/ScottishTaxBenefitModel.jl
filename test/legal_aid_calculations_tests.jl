@@ -72,7 +72,7 @@ using .Utils:
 
 using .ExampleHelpers
 
-using .STBIncomes
+using .Incomes
 
 using .LegalAidCalculations: calc_legal_aid!
 using .LegalAidData
@@ -107,7 +107,7 @@ end
 
 function blank_incomes!( hh, wage; annual=true )
     for( pid, pers ) in hh.people
-        empty!(pers.income)
+        fill!( pers.income, 0.0 )
         pers.cost_of_childcare = 0.0
         # and others
     end
@@ -398,7 +398,7 @@ end
     # 6) passporting check 
 
     headres = get_indiv_result( hres, head.pid )
-    headres.income[UNIVERSAL_CREDIT] = 1.0    
+    headres.income[universal_credit] = 1.0    
     calc_legal_aid!( hres, hh, intermed, sys.legalaid.civil, sys.nmt_bens, sys.age_limits )
     cres = hres.bus[1].legalaid.civil
     @test cres.passported

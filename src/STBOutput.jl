@@ -18,7 +18,7 @@ using .Results:
     IndividualResult,
     total
 
-using .STBIncomes
+using .Incomes
 using .LegalAidOutput
 using .ModelHousehold
 
@@ -150,6 +150,21 @@ end
 
 function make_individual_results_frame( n :: Int ) :: DataFrame
     make_individual_results_frame( Float64, n )
+end
+
+"""
+Frame with pid, hid, weight and one column per `Income`, named by the member
+(e.g. `:dla_care`), in declaration order. (Was STBIncomes.create_incomes_dataframe.)
+"""
+function create_incomes_dataframe( RT :: DataType, n :: Int ) :: DataFrame
+    d = DataFrame(
+        pid  = zeros( BigInt, n ),
+        hid = zeros( BigInt, n ),
+        weight = zeros( RT, n ) )
+    for i in instances( Income )
+        d[!,Symbol(i)] = zeros(RT,n)
+    end
+    return d
 end
 
 # count of the aggregates added to the income_frame - total benefits and so on, plus 8 indirect fields
@@ -496,8 +511,12 @@ function fill_inc_frame_row!(
     pres :: IndividualResult,
     from_child_record :: Bool )
     # println( names(ir))
-    STBIncomes.fill_inc_frame_row!( 
-        ir, pers.pid, hh.hid, hh.weight, pres.income )
+    ir.pid = pers.pid
+    ir.hid = hh.hid
+    ir.weight = hh.weight
+    for i in instances( Income )
+        ir[Symbol(i)] = pres.income[i]
+    end
     # some aggregate income fields    
     # ir.income_tax -=  pres.it.pension_relief_at_source   
     ir.employers_ni = pres.ni.class_1_secondary
@@ -573,14 +592,14 @@ function fill_pers_frame_row!(
     pr.means_tested_benefits = isum( pres.income, MEANS_TESTED_BENS )
     pr.other_benefits = isum( pres.income, NON_MEANS_TESTED_BENS )
 
-    pr.income_tax = pres.income[INCOME_TAX]
+    pr.income_tax = pres.income[income_tax]
     pr.it_non_savings = pres.it.non_savings_tax
     pr.it_savings = pres.it.savings_tax
     pr.it_dividends = pres.it.dividends_tax
     pr.it_pension_relief_at_source = pres.it.pension_relief_at_source
 
     pr.ni_above_lower_earnings_limit = pres.ni.above_lower_earnings_limit
-    pr.ni_total_ni = pres.income[NATIONAL_INSURANCE]
+    pr.ni_total_ni = pres.income[national_insurance]
     pr.ni_class_1_primary = pres.ni.class_1_primary
     pr.ni_class_1_secondary = pres.ni.class_1_secondary
     pr.ni_class_2  = pres.ni.class_2

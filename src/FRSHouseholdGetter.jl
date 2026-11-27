@@ -15,6 +15,8 @@ module FRSHouseholdGetter
     
     using .Definitions
     
+    using .Incomes
+    
     using .ModelHousehold: 
         Household,
         infer_house_price!,

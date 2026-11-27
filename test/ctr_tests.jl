@@ -13,7 +13,7 @@ using .ModelHousehold
 using .NationalInsuranceCalculations
 using .Results
 using .RunSettings
-using .STBIncomes
+using .Incomes
 using .STBParameters
 using .Utils
 
@@ -30,10 +30,10 @@ settings = Settings()
     spouse = get_spouse( cpl )
     spouse.age = 30
     empty!(head.assets)
-    empty!(head.income)
+    fill!( head.income, 0.0 )
     head.over_20_k_saving = false
     empty!(spouse.assets)
-    empty!(spouse.income)
+    fill!( spouse.income, 0.0 )
     spouse.over_20_k_saving = false
     bus = get_benefit_units( cpl )
     hres = init_household_result( cpl )
@@ -44,7 +44,7 @@ settings = Settings()
         sys.hours_limits, 
         sys.age_limits,
         sys.child_limits )
-    hres.bus[1].pers[head.pid].income[LOCAL_TAXES] = 
+    hres.bus[1].pers[head.pid].income[local_taxes] = 
         calc_council_tax( 
             cpl, 
             intermed.hhint, 
@@ -58,6 +58,6 @@ settings = Settings()
         sys.child_limits,
         sys.minwage )
     @show hres.bus[1].ctr
-    @show hres.bus[1].pers[head.pid].income[LOCAL_TAXES]
-    @show hres.bus[1].pers[head.pid].income[COUNCIL_TAX_BENEFIT]
+    @show hres.bus[1].pers[head.pid].income[local_taxes]
+    @show hres.bus[1].pers[head.pid].income[council_tax_reduction]
 end

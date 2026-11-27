@@ -54,7 +54,7 @@ using .Utils:
     mult,
     to_md_table
 
-using .STBIncomes
+using .Incomes
 
 using .RunSettings: Settings
 
@@ -134,8 +134,9 @@ function has_limited_capactity_for_work_activity( pers :: Person ) :: Bool
     l = false
     if has_limited_capactity_for_work( pers )
         has_high_esa = false
-        if has_non_z( pers.income, employment_and_support_allowance )
-            esa = pers.income[employment_and_support_allowance]
+        # both kinds: the old single ESA member held whichever was recorded
+        esa = pers.income[esa_contributory] + pers.income[esa_income_related]
+        if esa != 0
             if( pers.age < 25 ) 
                 if esa > 80 # crudely including support component
                     has_high_esa = true
@@ -196,13 +197,12 @@ function working_disabled( pers::Person, hrs :: HoursLimits ) :: Bool
                 return true
             end
         end
-        if haskeys( pers.income, 
-            [
-                Incapacity_Benefit, 
-                Severe_Disability_Allowance, 
-                Employment_and_Support_Allowance ])
-            return true
-        end
+        # FIXME this looked up Benefit_Type codes (Incapacity_Benefit,
+        # Severe_Disability_Allowance, Employment_and_Support_Allowance) in
+        # pers.income, which was keyed by Incomes_Type, so it was never true.
+        # Kept switched off so results don't change; the intended test is probably
+        # any_positive( pers.income, [incapacity_benefit, severe_disability_allowance,
+        #    esa_contributory, esa_income_related] ).
     end
     return false
 end
@@ -290,11 +290,11 @@ end
 """
 Assign CB, etc. to 1st adult female in a benefit unit, everything else to head of bu
 """
-function make_recipient( bu :: BenefitUnit, which :: Incomes ) :: BigInt
+function make_recipient( bu :: BenefitUnit, which :: Income ) :: BigInt
     ## FIXME assert check here for non bu level benefits e.g. PIPs
     #
     # FIXME maybe also check relationships to children?
-    if which in [CHILD_TAX_CREDIT, CHILD_BENEFIT, SCOTTISH_CHILD_PAYMENT ]
+    if which in [child_tax_credit, child_benefit, scottish_child_payment ]
         # first_adult_female
         for pid in bu.adults
             if bu.people[pid].sex == Female

@@ -10,7 +10,7 @@ using .HouseholdAdjuster
 using .ModelHousehold
 using .Results
 using .RunSettings: Settings, get_all_uk_settings_2023
-using .STBIncomes
+using .Incomes
 using .STBParameters
 using .Uprating
 
@@ -34,14 +34,13 @@ print( prfr )
     chh = adjusthh( hh, dataj )
     @test chh.gross_rent ≈ hh.gross_rent*1.2
     @test chh.other_housing_charges ≈ hh.other_housing_charges
-    dataj.pct_income_changes[Definitions.wages] = 15.0
+    dataj.pct_income_changes[wages] = 15.0
     dataj.pct_housing[5] = 0
     weeklyise!( dataj )
     chh = adjusthh( hh, dataj )
     for (pid,pers) in hh.people
-        incs = keys(pers.income) 
-        if Definitions.wages ∈ incs
-            @test pers.income[Definitions.wages] ≈ hh.people[pid].income[Definitions.wages]*1.15
+        if pers.income[wages] != 0
+            @test pers.income[wages] ≈ hh.people[pid].income[wages]*1.15
         end
     end
 end
@@ -54,13 +53,13 @@ end
     hres = init_household_result( hh )
     apply_minumum_wage!( hres, hh, sys.minwage )
     mw = get_minimum_wage( sys.minwage, head.age )
-    @assert hres.bus[1].pers[head.pid].income[WAGES] ≈ head.income[Definitions.wages]
-    head.income[Definitions.wages] = 100.0
+    @assert hres.bus[1].pers[head.pid].income[wages] ≈ head.income[wages]
+    head.income[wages] = 100.0
     apply_minumum_wage!( hres, hh, sys.minwage )
-    @assert hres.bus[1].pers[head.pid].income[WAGES] ≈ mw*head.usual_hours_worked
-    println( "set wage to $(hres.bus[1].pers[head.pid].income[WAGES]) hours $(head.usual_hours_worked) mw=$mw")
-    head.income[Definitions.self_employment_income] = 50
+    @assert hres.bus[1].pers[head.pid].income[wages] ≈ mw*head.usual_hours_worked
+    println( "set wage to $(hres.bus[1].pers[head.pid].income[wages]) hours $(head.usual_hours_worked) mw=$mw")
+    head.income[self_employment_income] = 50
     apply_minumum_wage!( hres, hh, sys.minwage )
-    @assert hres.bus[1].pers[head.pid].income[WAGES] ≈ (mw*head.usual_hours_worked*(2/3)) "wage is $(hres.bus[1].pers[head.pid].income[WAGES]) "
-    println( "set wage to $(hres.bus[1].pers[head.pid].income[WAGES]) hours $(head.usual_hours_worked) mw=$mw")
+    @assert hres.bus[1].pers[head.pid].income[wages] ≈ (mw*head.usual_hours_worked*(2/3)) "wage is $(hres.bus[1].pers[head.pid].income[wages]) "
+    println( "set wage to $(hres.bus[1].pers[head.pid].income[wages]) hours $(head.usual_hours_worked) mw=$mw")
 end

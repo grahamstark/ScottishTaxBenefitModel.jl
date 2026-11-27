@@ -62,36 +62,36 @@ println( "num_households=$num_households, num_people=$(total_num_people)")
 
       # pension fy 2019 = 129.2
       # wid fy 2019 = 119.9
-      empty!(head.income)
-      empty!(head.benefit_ratios)
+      fill!( head.income, 0.0 )
+      fill!( head.benefit_ratios, 0.0 )
       head.income[state_pension] = 129.20
       make_benefit_ratios!(head, hh.interview_year, hh.interview_month )
       println( "head.benefit_ratios = $(head.benefit_ratios)")
-      @test length( head.benefit_ratios ) == 1
+      @test count( !iszero, head.benefit_ratios ) == 1
       @test head.benefit_ratios[state_pension] ≈ 1
 
-      head.income[bereavement_allowance_or_widowed_parents_allowance_or_bereavement] = 129.20
+      head.income[bereavement_support_payment] = 129.20
       make_benefit_ratios!(head, hh.interview_year, hh.interview_month )
-      @test length( head.benefit_ratios ) == 2
+      @test count( !iszero, head.benefit_ratios ) == 2
       # 129.2/119.9 \approx 1.0775646371976646
-      @test head.benefit_ratios[bereavement_allowance_or_widowed_parents_allowance_or_bereavement] ≈ 1.0775646371976646
+      @test head.benefit_ratios[bereavement_support_payment] ≈ 1.0775646371976646
 
-      head.income[dlamobility] = 62.25
+      head.income[dla_mobility] = 62.25
       head.income[attendance_allowance] = 89.15
-      head.income[dlaself_care] = 89.15
+      head.income[dla_care] = 89.15
       make_benefit_ratios!(head, hh.interview_year, hh.interview_month )
       @test head.dla_mobility_type == high
       @test head.attendance_allowance_type == high
       @test head.dla_self_care_type == high
 
-      head.income[dlamobility] = 23.60
+      head.income[dla_mobility] = 23.60
       head.income[attendance_allowance] = 59.7
-      head.income[dlaself_care] = 23.60
+      head.income[dla_care] = 23.60
       make_benefit_ratios!(head, hh.interview_year, hh.interview_month )
       @test head.dla_mobility_type == low
       @test head.attendance_allowance_type == low
       @test head.dla_self_care_type == low
-      head.income[dlaself_care] = 59.7
+      head.income[dla_care] = 59.7
       make_benefit_ratios!(head, hh.interview_year, hh.interview_month )
       @test head.dla_self_care_type == mid
       
@@ -110,7 +110,7 @@ println( "num_households=$num_households, num_people=$(total_num_people)")
             # printpids(hh.people)
             for (pid,pers) in hh.people 
                   for target in RATIO_BENS
-                        if haskey( pers.benefit_ratios, target )
+                        if (pers.benefit_ratios[target] != 0)
                               @test pers.income[target] > 0
                               pts = pers.benefit_ratios[target]
                               if pts ≈ 1
@@ -118,7 +118,7 @@ println( "num_households=$num_households, num_people=$(total_num_people)")
                               end
                               tot += 1
                               push!(num_rats[target], pts )
-                              if target == bereavement_allowance_or_widowed_parents_allowance_or_bereavement
+                              if target == bereavement_support_payment
                                     @test pers.bereavement_type in [
                                           bereavement_allowance,
                                           widowed_parents,
@@ -174,7 +174,7 @@ end
       head.registered_blind = false
       head.income[carers_allowance] = 1.0
       @test has_carer_member( bu )
-      delete!(head.income,carers_allowance)
+      head.income[carers_allowance] = 0.0
       @test ! has_carer_member( bu )
       head.income[severe_disability_allowance] = 1.0
       @test has_disabled_member( bu )
@@ -316,7 +316,7 @@ end
                   elseif pers.pip_mobility_type == enhanced_pip
                         row.pip_mobility_enhanced += 1
                   end
-                  if haskey( pers.income, carers_allowance )
+                  if pers.income[carers_allowance] != 0
                         row.carers_allowance += 1
                   end
             end

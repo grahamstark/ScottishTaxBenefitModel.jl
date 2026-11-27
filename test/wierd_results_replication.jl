@@ -22,7 +22,7 @@ using .Runner
 using .RunSettings
 using .SimplePovertyCounts: GroupPoverty
 using .SingleHouseholdCalculations
-using .STBIncomes
+using .Incomes
 using .STBOutput
 using .STBParameters
 using .TimeSeriesUtils: FY_2021

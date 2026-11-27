@@ -9,6 +9,7 @@ using StatsBase
 using ScottishTaxBenefitModel
 using .ModelHousehold
 using .Definitions
+using .Incomes
 using .Randoms
 export impute_employer_pension!
 
@@ -33,10 +34,10 @@ const CONTRIBS = [0:0,0.01:0.01:4,4.01:0.01:8,8.01:0.01:10,10.01:0.01:12,12.01:0
 
 function impute_employer_pension!( pers :: Person )
     if pers.employment_status in [Full_time_Employee,Part_time_Employee]
-        if ! haskey(pers.income,pension_contributions_employer) # CHECK this means zeros but present stay as zeros
+        if pers.income[employer_pension_contributions] == 0 # none recorded (the old Dict only held non-zero values)
             f = pickfirst( pers.onerand, R_EMPLOYERS_PENSION, FREQS )
             contrate = median( CONTRIBS[f] )
-            pers.income[pension_contributions_employer] = pers.income[wages]*contrate
+            pers.income[employer_pension_contributions] = pers.income[wages]*contrate
         end # no contrib already recorded
         
     end # employee

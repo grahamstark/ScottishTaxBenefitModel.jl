@@ -8,7 +8,7 @@ using .Definitions
 using .ModelHousehold
 using .Results
 using .Intermediate 
-using .STBIncomes
+using .Incomes
 using .Randoms: testp
 
 export correct_for_caseload_non_takeup!
@@ -19,7 +19,7 @@ export correct_for_caseload_non_takeup!
 const WTC_SINGPAR = 72.0/100.0
 const WTC_OTHERS = 50.0/100.0
 const UC_TAKEUP = 0.8
-const TARGET_BENEFITS = union(LEGACY_MTBS,[UNIVERSAL_CREDIT])
+const TARGET_BENEFITS = union(LEGACY_MTBS,[universal_credit])
 
 # https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/867973/income-related-benefits-estimates-of-take-up-2017-2018.pdf
 const PC_CASELOAD = 0.6
@@ -30,23 +30,23 @@ function caseload_takeup_prob(
     hh       :: Household, # not actually used ATM
     intermed ::  MTIntermediate,
     amount   :: Real, 
-    btype    :: Incomes ) :: Real
+    btype    :: Income ) :: Real
     if ! ( btype in TARGET_BENEFITS )
         return 1.0
     end
-    prob = if btype in [UNIVERSAL_CREDIT]
+    prob = if btype in [universal_credit]
             UC_TAKEUP
-        elseif btype in [WORKING_TAX_CREDIT, CHILD_TAX_CREDIT ]
+        elseif btype in [working_tax_credit, child_tax_credit ]
             if intermed.is_sparent
                 WTC_SINGPAR
             else
                 WTC_OTHERS
             end
-        elseif btype == HOUSING_BENEFIT
+        elseif btype == housing_benefit
             HB_CASELOAD
-        elseif btype in [INCOME_SUPPORT,NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE, NON_CONTRIB_JOBSEEKERS_ALLOWANCE]
+        elseif btype in [income_support,esa_income_related, jsa_income_based]
             IS_CASELOAD
-        elseif btype in [PENSION_CREDIT,SAVINGS_CREDIT]
+        elseif btype in [pension_credit,savings_credit]
             PC_CASELOAD
         end
     # @argcheck btype in TARGET_BENEFITS

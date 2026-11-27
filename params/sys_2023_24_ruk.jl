@@ -95,8 +95,8 @@ function load_sys_2023_24_ruk!( sys :: TaxBenefitSystem{T} ) where T
   sys.ni.class_2_rate = 3.45;
   sys.ni.class_4_rates = [0.0, 9.0, 2.0 ]
   sys.ni.class_4_bands = [12_570.0, 50_270.0, 99999999999999.9 ]
-  # sys.ni.class_1_income = IncludedItems([WAGES],[PENSION_CONTRIBUTIONS_EMPLOYER])
-  # sys.ni.class_4_income = [SELF_EMPLOYMENT_INCOME]
+  # sys.ni.class_1_income = IncludedItems([wages],[employer_pension_contributions])
+  # sys.ni.class_4_income = [self_employment_income]
 
   sys.lmt.isa_jsa_esa_abolished = false
   sys.lmt.pen_credit_abolished = false

@@ -12,6 +12,7 @@ module RunSettings
 
     using ScottishTaxBenefitModel
     using .Definitions
+    using .Incomes
     using .Utils    
 
 

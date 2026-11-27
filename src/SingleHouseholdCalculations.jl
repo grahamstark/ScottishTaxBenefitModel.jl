@@ -50,7 +50,7 @@ using .IndirectTaxes: calc_indirect_tax!
 using .NationalInsuranceCalculations: 
     calculate_national_insurance!
 
-using .STBIncomes
+using .Incomes
 
 using .Intermediate: 
     MTIntermediate,
@@ -163,13 +163,13 @@ function do_one_calc(
         sys.nmt_bens, 
         intermed )
     if ! sys.loctax.ct.abolished 
-        hres.bus[1].pers[hd].income[LOCAL_TAXES] = 
+        hres.bus[1].pers[hd].income[local_taxes] = 
             calc_council_tax( hh, intermed.hhint, sys.loctax.ct )
     end
     if ! sys.loctax.ppt.abolished       
         ltax, ntax = calc_proportional_property_tax( hh, intermed.hhint, sys.loctax.ppt )
-        hres.bus[1].pers[hd].income[LOCAL_TAXES] += ltax
-        hres.bus[1].pers[hd].income[OTHER_TAX] += ntax            
+        hres.bus[1].pers[hd].income[local_taxes] += ltax
+        hres.bus[1].pers[hd].income[other_tax] += ntax            
     end
 
     routes = UCTransition.get_routes_for_hh( settings, hh, intermed )
@@ -230,7 +230,7 @@ function do_one_calc(
             routes[buno] )
     end
     # do this after the benefit cap
-    # since the DISCRETIONARY_HOUSING_PAYMENT must be <= hb/uc housing costs
+    # since the discretionary_housing_payment must be <= hb/uc housing costs
     if (hh.region == Scotland) && sys.scottish_adjustments.mitigate_bedroom_tax
         calc_bedroom_tax_mitigation!( hres, hh )
     end

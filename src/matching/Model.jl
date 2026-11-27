@@ -8,6 +8,7 @@ using ScottishTaxBenefitModel
 using .RunSettings
 using .ModelHousehold
 using .Definitions
+using .Incomes
 using .Utils
     
 import ScottishTaxBenefitModel.MatchingLibs.Common as Common
@@ -141,19 +142,19 @@ function do_hh_sums( hh :: Household ) :: Tuple
     has_female_adult = false
     income = 0.0
     for (pid,pers) in hh.people
-        if get(pers.income,wages,0) > 0
+        if pers.income[wages] > 0
             any_wages = true
         end
-        if get(pers.income,self_employment_income,0) > 0
+        if pers.income[self_employment_income] > 0
             any_selfemp = true
         end
-        if (get(pers.income,private_pensions,0) > 0) || pers.age >= 66
+        if (pers.income[private_pensions] > 0) || pers.age >= 66
             any_pension_income = true
         end
         if (! pers.is_standard_child) && (pers.sex == Female )
             has_female_adult = true
         end
-        # income += sum( pers.income, start=wages, stop=alimony_and_child_support_received ) # FIXME
+        # income += sum( pers.income, start=wages, stop=maintenance_received ) # FIXME
     end
     income = hh.original_gross_income
     return any_wages, any_selfemp, any_pension_income, has_female_adult, income 
@@ -247,10 +248,10 @@ function counts_for_match( hh :: Household )::NamedTuple
             Permanently_sick_or_disabled, Other_Inactive]
             num_unoccupied += 1
         end
-        if get(pers.income,wages,0.0) > 0
+        if pers.income[wages] > 0
             any_wages = true
         end
-        if get(pers.income,self_employment_income,0.0) > 0
+        if pers.income[self_employment_income] > 0
             any_selfemp = true
         end
         if pers_is_disabled( pers )

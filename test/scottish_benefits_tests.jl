@@ -4,7 +4,7 @@ using .ModelHousehold
 using .Results
 using .Intermediate: MTIntermediate, make_intermediate    
 using .ScottishBenefits
-using .STBIncomes
+using .Incomes
 using .ExampleHelpers
 using .RunSettings 
 
@@ -43,7 +43,7 @@ settings = Settings()
                     sys.scottish_child_payment 
                 )
                 aggregate!( bures )
-                @test ! has_any( bures, SCOTTISH_CHILD_PAYMENT )
+                @test ! has_any( bures, scottish_child_payment )
                 ti = rand( sys.scottish_child_payment.qualifying_benefits )
                 bures.pers[bhead.pid].income[ti] = 1.0
                 calc_scottish_child_payment!(
@@ -54,7 +54,7 @@ settings = Settings()
                 )
                 aggregate!( bures )
                 # still should be zero since all over age
-                @test ! has_any( bures, SCOTTISH_CHILD_PAYMENT )
+                @test ! has_any( bures, scottish_child_payment )
                 # all qualify on age
                 ages = fill( 3, ncs ) 
                 set_childrens_ages!( hh, ages... )
@@ -65,7 +65,7 @@ settings = Settings()
                     sys.scottish_child_payment 
                 )
                 aggregate!( bures )
-                @test bures.income[SCOTTISH_CHILD_PAYMENT] == ncs*10
+                @test bures.income[scottish_child_payment] == ncs*10
                 # 1 qualifying 
                 set_childrens_ages!( hh, 3,8,9,10,12 )
                 calc_scottish_child_payment!(
@@ -75,7 +75,7 @@ settings = Settings()
                     sys.scottish_child_payment
                 )
                 aggregate!( bures )
-                @test bures.income[SCOTTISH_CHILD_PAYMENT] == 10
+                @test bures.income[scottish_child_payment] == 10
                 # child limit: all age-qualifying but capped at 1
                 if ncs >= 2
                     ages = fill( 3, ncs )
@@ -89,7 +89,7 @@ settings = Settings()
                         limited_scp
                     )
                     aggregate!( bures )
-                    @test bures.income[SCOTTISH_CHILD_PAYMENT] == 10
+                    @test bures.income[scottish_child_payment] == 10
                 end
             end # with children
         end

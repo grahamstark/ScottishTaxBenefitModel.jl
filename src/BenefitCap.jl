@@ -23,7 +23,7 @@ using .Definitions
 using .Intermediate:
     MTIntermediate
 
-using .STBIncomes
+using .Incomes
 
 export apply_benefit_cap!
 
@@ -48,7 +48,7 @@ function apply_benefit_cap!(
     end
     if route == legacy_bens 
         for pid in bu.adults
-            if bur.pers[pid].income[WORKING_TAX_CREDIT] > 0
+            if bur.pers[pid].income[working_tax_credit] > 0
                 # cpag 21/2 p 1182
                 bur.bencap.not_applied = true
                 return
@@ -57,7 +57,7 @@ function apply_benefit_cap!(
     else
         gross_earnings = 0.0
         for pid in bu.adults
-            gross_earnings += isum( bur.pers[pid].income, IncomesSet([WAGES,SELF_EMPLOYMENT_INCOME]))
+            gross_earnings += isum( bur.pers[pid].income, IncomeSet([wages,self_employment_income]))
         end
         if gross_earnings >= caps.uc_incomes_limit
             bur.bencap.not_applied = true
@@ -81,11 +81,11 @@ function apply_benefit_cap!(
     end
     totbens = 0.0
     included = UC_CAP_BENEFITS
-    target_ben = UNIVERSAL_CREDIT
+    target_ben = universal_credit
     min_amount = bur.uc.childcare_costs
     if route == legacy_bens 
         included = LEGACY_CAP_BENEFITS 
-        target_ben = HOUSING_BENEFIT
+        target_ben = housing_benefit
         min_amount = 0.5
     end    
     recip_pers :: BigInt = -1

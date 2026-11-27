@@ -20,7 +20,7 @@ module Runner
     using .Utils
     using .SFCBehavioural
     using .STBParameters
-    using .STBIncomes
+    using .Incomes
     using .STBOutput
     using .Monitor: Progress
     using .RunSettings
@@ -63,11 +63,11 @@ module Runner
             false
         elseif pers.age > settings.mr_rr_upper_age
             false
-        elseif(( pers.usual_hours_worked > 0 ) || ( pers.actual_hours_worked > 0 )) && ( get(pers.income, wages, 0.0) == 0.0 )
+        elseif(( pers.usual_hours_worked > 0 ) || ( pers.actual_hours_worked > 0 )) && ( pers.income[wages] == 0.0 )
             false
         elseif (pers.employment_status in [
             Full_time_Employee,
-            Part_time_Employee]) && ( get(pers.income, wages, 0.0) == 0.0 )
+            Part_time_Employee]) && ( pers.income[wages] == 0.0 )
             false
         else
             true

@@ -13,6 +13,7 @@ using .ModelHousehold
 using .ExampleHouseholdGetter
 using .EquivalenceScales
 using .Definitions
+using .Incomes
 using .Utils
 using .RunSettings
 
@@ -88,10 +89,10 @@ function unemploy!( pers::Person )
     pers.usual_hours_worked = 0
     pers.actual_hours_worked = 0
     pers.employment_status = Unemployed 
-    delete!( pers.income, wages )  
-    delete!( pers.income, self_employment_income ) 
-    delete!( pers.income, pension_contributions_employee ) 
-    delete!( pers.income, pension_contributions_employer )  
+    pers.income[wages] = 0.0  
+    pers.income[self_employment_income] = 0.0 
+    pers.income[employee_pension_contributions] = 0.0 
+    pers.income[employer_pension_contributions] = 0.0  
 end
  
  function employ!( pers::Person, wage=600.00 )
@@ -162,7 +163,7 @@ end
  end
  
  function uncarer!( pers :: Person )
-    delete!(pers.income,carers_allowance)
+    pers.income[carers_allowance] = 0.0
     pers.is_informal_carer = false
     pers.hours_of_care_given = 0
  end
@@ -180,7 +181,7 @@ end
     head = get_head(hh)  
     spare_child = get_example(cpl_w_2_children_hh).people[320190000104] 
     np = deepcopy( spare_child )
-    empty!( np.income )
+    fill!( np.income, 0.0 )
     np.relationships[head.pid] = Son_or_daughter_incl_adopted
     # TODO fill in other relationships
     np.default_benefit_unit = head.default_benefit_unit
@@ -422,7 +423,7 @@ function make_hh(
     set_wage!( head, 0, 10 )
     for (pid,pers) in hh.people
        # println( "age=$(pers.age) empstat=$(pers.employment_status) " )
-       empty!( pers.income )
+       fill!( pers.income, 0.0 )
        empty!( pers.assets )
     end
     return hh

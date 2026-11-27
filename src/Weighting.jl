@@ -32,6 +32,7 @@ using SurveyDataWeighting:
 
 using ScottishTaxBenefitModel
 using .Definitions
+using .Incomes # used by targets/*.jl
 using .ModelHousehold
 using .RunSettings
 using .Utils

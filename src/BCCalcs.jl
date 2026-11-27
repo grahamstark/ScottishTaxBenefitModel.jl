@@ -13,7 +13,7 @@ using .RunSettings
 using .SingleHouseholdCalculations
 using .ModelHousehold
 using .STBParameters
-using .STBIncomes 
+using .Incomes 
 using .Results
 using .Utils
 
@@ -70,7 +70,7 @@ function to_md_list( r :: DataFrameRow, hres :: HouseholdResult )::String
     """
     m = fm(r.net)
     s *= s *= "* **Net Income (after housing costs)** = $m\n"
-    for i in instances(Incomes)
+    for i in instances( Income )
         if hres.income[i] != 0
             m = fm(hres.income[i])
             n = iname(i)
@@ -112,7 +112,7 @@ function tosimplelabel(
     s = "<br>"
     m = fm(r.net)
     s *= s *= "<b>Net Income (after housing costs)</b> = <b>$m</b><br><br>"
-    for i in instances(Incomes)
+    for i in instances( Income )
         if hres.income[i] != 0
             m = fm(hres.income[i])
             n = iname(i)
@@ -151,7 +151,7 @@ function tohtmltable(
     m = fm(r.net)
     s *= "<tr><th></th><th>£s pw</th></tr>"
     s *= s *= "<tr><th>Net Income</th><td>$m</td></tr>"
-    for i in instances(Incomes)
+    for i in instances( Income )
         if hres.income[i] != 0
             m = fm(hres.income[i])
             n = iname(i)
@@ -281,7 +281,7 @@ function makebc(
         # FIXME add a really nice labelling thing here with changes between gross and gross+1
         r.label = inctostr( hres.income; round_inc=false )
         lv = 0
-        for i in instances(Incomes)
+        for i in instances( Income )
             if hres.income[i] != 0
                 lv += 1
                 lk = Symbol( "item_$(lv)")

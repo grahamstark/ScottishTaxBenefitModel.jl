@@ -13,6 +13,7 @@ using LazyArtifacts
 using ScottishTaxBenefitModel
 using .RunSettings
 using .Definitions
+using .Incomes
 using .TimeSeriesUtils
 using .Utils
 
@@ -44,31 +45,33 @@ Uprate_Map = Dict(
 
 function make_uprate_types() :: Dict
     d = Dict()
-    for i in instances( Incomes_Type )
-        if i <= odd_jobs || i in [trade_unions_etc,friendly_societies,work_expenses,avcs,other_deductions]
+    for i in instances( Income )
+        # was `i <= odd_jobs || ...`, relying on the old enum's order
+        if i in [wages, self_employment_income, self_employment_losses, odd_jobs,
+                 trade_union_subscriptions,friendly_society_subscriptions,work_expenses,avcs,other_deductions]
             d[i] = upr_earnings
         elseif i in [
             private_pensions,
             national_savings,
             bank_interest,
-            individual_savings_account,
+            isa_income,
             # dividends,
-            property,
+            property_income,
             royalties,
-            bonds_and_gilts,
+            bond_and_gilt_interest,
             other_investment_income,
             other_income,
-            pension_contributions_employee,
-            pension_contributions_employer,
+            employee_pension_contributions,
+            employer_pension_contributions,
             loan_repayments ]
             d[i] = upr_nominal_gdp
-        elseif i in [stocks_shares]
+        elseif i in [dividends]
             d[i] = upr_shares
         elseif i in [
-            alimony_and_child_support_received,
-            health_insurance,
-            alimony_and_child_support_paid,
-            care_insurance,
+            maintenance_received,
+            health_insurance_premiums,
+            maintenance_paid,
+            care_insurance_premiums,
             student_loan_repayments,
 
             education_allowances,

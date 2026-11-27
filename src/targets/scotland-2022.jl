@@ -399,16 +399,16 @@ const DEFAULT_TARGETS_SCOTLAND_2024 = [
                     row.f_80_plus += 1
                 end    
             end # female
-            if get(pers.income,attendance_allowance,0.0) > 0 ### sp!!!!!
+            if pers.income[attendance_allowance] > 0 ### sp!!!!!
                 row.aa += 1
             end
-            if get(pers.income,carers_allowance,0.0) > 0
+            if pers.income[carers_allowance] > 0
                 row.ca += 1
             end
-            if get( pers.income, personal_independence_payment_daily_living, 0.0 ) > 0 ||
-               get( pers.income, personal_independence_payment_mobility, 0.0 ) > 0 ||
-               get( pers.income, dlaself_care, 0.0 ) > 0 ||
-               get( pers.income, dlamobility, 0.0 ) > 0
+            if pers.income[pip_daily_living] > 0 ||
+               pers.income[pip_mobility] > 0 ||
+               pers.income[dla_care] > 0 ||
+               pers.income[dla_mobility] > 0
                row.pip_or_dla += 1
            end
            if pers.employment_status in [

@@ -14,7 +14,7 @@ using .Results
 using .Definitions
 using .ModelHousehold
 using .Utils
-using .STBIncomes
+using .Incomes
 using .RunSettings
 
 export PrintControls
@@ -564,7 +564,7 @@ function format( pre::IncomesArray, post::IncomesArray )::String
     s *= "<thead><caption>Money Amounts in £s pw</caption></thead>"
     s *= "<tbody>"
     s *= "<tr><th></th><th>Pre</th><th>Post</th><th>Change</th></tr>"
-    for i in instances(Incomes)
+    for i in instances( Income )
         df = format_diff( "$i", pre[i], post[i] )
         s *= diff_row( df )
     end

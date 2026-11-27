@@ -10,7 +10,7 @@ using DataFrames
 using ScottishTaxBenefitModel
 
 using .Definitions
-using .STBIncomes
+using .Incomes
 
 using .Utils: nearest
 
@@ -97,9 +97,9 @@ function calc_child_benefit!(
     if nc > 1
         c += (nc-1)*cb.other_children
     end
-    recipient = make_recipient( bu, CHILD_BENEFIT )
+    recipient = make_recipient( bu, child_benefit )
     # guardian's allowance
-    bures.pers[recipient].income[GUARDIANS_ALLOWANCE] = 0.0
+    bures.pers[recipient].income[guardians_allowance] = 0.0
 
     # println( bu.people[bu.head].relationships)
                 
@@ -117,7 +117,7 @@ function calc_child_benefit!(
             if is_guardian 
                 # FIXME we could also guess approx number of kids 
                 # qualifying for GA from receipt in HistoricBenefits || has_income( bu, guardians_allowance )
-                bures.pers[recipient].income[GUARDIANS_ALLOWANCE] += 
+                bures.pers[recipient].income[guardians_allowance] += 
                     cb.guardians_allowance
             end
         end
@@ -155,7 +155,7 @@ function calc_child_benefit!(
         # withdrawn = c*cb.withdrawal*excess_income
         c = max(0.0, c-withdrawn)
     end
-    bures.pers[recipient].income[CHILD_BENEFIT] = c       
+    bures.pers[recipient].income[child_benefit] = c       
 end
 
 function calc_widows_benefits(
@@ -192,15 +192,15 @@ function calc_widows_benefits(
         # rate in those cases.
         #
         # println( "pers.benefit_ratios $(pers.benefit_ratios)")
-        if haskey( pers.benefit_ratios, bereavement_allowance_or_widowed_parents_allowance_or_bereavement )
-            wid = pers.benefit_ratios[bereavement_allowance_or_widowed_parents_allowance_or_bereavement]*
+        if (pers.benefit_ratios[bereavement_support_payment] != 0)
+            wid = pers.benefit_ratios[bereavement_support_payment]*
                 wp.standard_rate 
         else
             wid = wp.standard_rate
         end
     else
         # check we're not missing anyone
-        @assert ! haskey( pers.benefit_ratios, bereavement_allowance_or_widowed_parents_allowance_or_bereavement) "pid $(pers.pid) bereavement_type=$(pers.bereavement_type) not recognised ratios=$(pers.benefit_ratios)"
+        @assert (pers.benefit_ratios[bereavement_support_payment] == 0) "pid $(pers.pid) bereavement_type=$(pers.bereavement_type) not recognised ratios=$(pers.benefit_ratios)"
     end
     return wid
 end
@@ -327,7 +327,7 @@ function calc_state_pension(
             pers.sex,
             age_limits.savings_credit_to_new_state_pension )
             # println( "pers.benefit_ratios $(pers.benefit_ratios)")
-            if ! haskey( pers.benefit_ratios, state_pension ) 
+            if (pers.benefit_ratios[state_pension] == 0) 
                 ratio =  pers.age < 70 ? 0.0 : 1.0 # kinda crude deferrment
             else
                 ratio = pers.benefit_ratios[state_pension]
@@ -658,10 +658,10 @@ function calc_pre_tax_non_means_tested!(
         for adno in bu.adults
             pers = bu.people[adno]
             pres = bures.pers[adno]
-            pres.income[STATE_PENSION] = calc_state_pension( 
+            pres.income[state_pension] = calc_state_pension( 
                 pers,
                 sys.pensions, age_limits );
-            pres.income[WIDOWS_PAYMENT] = calc_widows_benefits(
+            pres.income[widows_payment] = calc_widows_benefits(
                 pers, has_children, sys.bereavement, sys.widows_pension )
             #
             # FIXME
@@ -684,9 +684,9 @@ function calc_pre_tax_non_means_tested!(
             if reached_state_pension_age( age_limits, pers.age, pers.sex )
                 pres.income[sys.attendance_allowance.slot] = calc_attendance_allowance( pers, sys.attendance_allowance )
             else
-                pres.income[CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE] = calc_esa( pers, sys.esa )
-                pres.income[CONTRIB_JOBSEEKERS_ALLOWANCE] = calc_jsa( pers, sys.jsa, hours_limits )
-                pres.income[MATERNITY_ALLOWANCE] = calc_maternity_allowance( pers, sys.maternity )
+                pres.income[esa_contributory] = calc_esa( pers, sys.esa )
+                pres.income[jsa_contributory] = calc_jsa( pers, sys.jsa, hours_limits )
+                pres.income[maternity_allowance] = calc_maternity_allowance( pers, sys.maternity )
             end
             # NON-overlapping rules p1178 go here 
             for chno in bu.children
@@ -733,17 +733,17 @@ function calc_winter_fuel!(
     head = get_head( bu )
     hpid = head.pid
     if(intermed.num_adults == 1) || (! intermed.all_pension_age)
-        bures.pers[hpid].income[WINTER_FUEL_PAYMENTS] = amount
+        bures.pers[hpid].income[winter_heating_payment] = amount
     else
         spouse = get_spouse( bu )
-        bures.pers[hpid].income[WINTER_FUEL_PAYMENTS] = amount/2
-        bures.pers[spouse.pid].income[WINTER_FUEL_PAYMENTS] = amount/2
+        bures.pers[hpid].income[winter_heating_payment] = amount/2
+        bures.pers[spouse.pid].income[winter_heating_payment] = amount/2
     end
     # Income Limit (FIXME add qualifying benefit too)
     for adno in bu.adults
         pres = bures.pers[adno]
         if pres.it.taxable_income > wf.income_limit
-            pres.income[WINTER_FUEL_PAYMENTS] = 0.0
+            pres.income[winter_heating_payment] = 0.0
         end
     end
 end
@@ -774,7 +774,7 @@ function calc_post_tax_non_means_tested!(
                 calc_carers_allowance( pers, pres, sys.carers )        
             if hh.region == Scotland
                 if pres.income[sys.carers.slot] > 0
-                    pres.income[CARERS_ALLOWANCE_SUPPLEMENT] = sys.carers.scottish_supplement
+                    pres.income[carers_allowance_supplement] = sys.carers.scottish_supplement
                 end
             end
             # NON-overlapping rules p1178 go here 

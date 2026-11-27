@@ -6,7 +6,7 @@ using .Intermediate
 using .LegacyMeansTestedBenefits
 using .ModelHousehold
 using .Results
-using .STBIncomes
+using .Incomes
 using .STBParameters
 using .UniversalCredit
 
@@ -37,7 +37,7 @@ function calc_ctr_ndds(
         return 0.0
     elseif intermed.age_oldest_adult <= 18 # 7
         return 0.0 
-    elseif has_any( bur, UNIVERSAL_CREDIT ) && 
+    elseif has_any( bur, universal_credit ) && 
          (bur.uc.earnings_before_allowances == 0) &&
          (intermed.age_oldest_adult <= 24) # 5
         return 0.0
@@ -74,7 +74,7 @@ function calc_ctr!(
     recipient = head.pid
     bur = household_result.bus[1] 
     passported =  has_any( bur, ctrsys.passported_bens... )
-    ctr = total( household_result, LOCAL_TAXES )
+    ctr = total( household_result, local_taxes )
     if ! passported      
         if UniversalCredit.disqualified_on_capital( bu, intermed.buint[1], ucsys )
             bur.ctr.disqualified_on_capital = true
@@ -101,7 +101,7 @@ function calc_ctr!(
             bur.ctr.carer_element + 
             bur.ctr.childcare_costs
         # income is precalulated UC income, plus UC itself
-        ucrec = total( bur, UNIVERSAL_CREDIT )
+        ucrec = total( bur, universal_credit )
         
         ucincome =  
             bur.uc.earnings_before_allowances + # gross earned income back up
@@ -109,7 +109,7 @@ function calc_ctr!(
             bur.uc.tariff_income +
             ucrec
         excess = max(0.0, ucincome - bur.ctr.maximum)
-        @show total( bur, WAGES)
+        @show total( bur, wages)
         @show ctr
         @show bur.ctr.maximum
         @show ucincome
@@ -129,7 +129,7 @@ function calc_ctr!(
     ctr = max( 0.0, ctr-ndds )
     @show ctr
             
-    bur.pers[recipient].income[COUNCIL_TAX_BENEFIT] = ctr
+    bur.pers[recipient].income[council_tax_reduction] = ctr
 end # calc_ctr!
 
 end # module

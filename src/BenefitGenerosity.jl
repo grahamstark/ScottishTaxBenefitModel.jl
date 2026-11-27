@@ -20,7 +20,7 @@ using .Definitions
 using .FRSHouseholdGetter: get_household_of_person
 using .ModelHousehold: OneIndex,Person,Household
 using .RunSettings: Settings
-using .STBIncomes
+using .Incomes
 using .STBParameters: NonMeansTestedSys
 
 export initialise, to_set, adjust_disability_eligibility!, change_status, select_candidates
@@ -34,7 +34,7 @@ end
 const GenVec = Vector{GenEntry}
 
 struct DisabilityChanges
-    which  :: Incomes
+    which  :: Income
     is_positive  :: Bool
     people :: Set{OneIndex}
 end
@@ -112,27 +112,27 @@ end
 This loads a set of OneIndexes with just enough people to qualify or disqualify
 `extra_people` from the given benefit `which`
 """
-function to_set( which :: Incomes, extra_people :: Real ) :: Set{OneIndex}
+function to_set( which :: Income, extra_people :: Real ) :: Set{OneIndex}
     @argcheck which in SICKNESS_ILLNESS
     s = Set{OneIndex}()
     if extra_people > 0
-        if which == ATTENDANCE_ALLOWANCE
+        if which == attendance_allowance
             return make_one_set( extra_people, ENTRIES.positive_candidates_aa )
-        elseif which == PERSONAL_INDEPENDENCE_PAYMENT_DAILY_LIVING
+        elseif which == pip_daily_living
             return make_one_set( extra_people, ENTRIES.positive_candidates_pip_care )
-        elseif which == PERSONAL_INDEPENDENCE_PAYMENT_MOBILITY
+        elseif which == pip_mobility
             return make_one_set( extra_people, ENTRIES.positive_candidates_pip_mob )
-        elseif which == DLA_SELF_CARE || which == DLA_MOBILITY
+        elseif which == dla_care || which == dla_mobility
             return make_one_set( extra_people, ENTRIES.positive_candidates_dla_children )
         end
     elseif extra_people < 0
-        if which == ATTENDANCE_ALLOWANCE
+        if which == attendance_allowance
             return make_one_set( -1*extra_people, ENTRIES.negative_candidates_aa )
-        elseif which == PERSONAL_INDEPENDENCE_PAYMENT_DAILY_LIVING
+        elseif which == pip_daily_living
             return make_one_set( -1*extra_people, ENTRIES.negative_candidates_pip_care )
-        elseif which == PERSONAL_INDEPENDENCE_PAYMENT_MOBILITY
+        elseif which == pip_mobility
             return make_one_set( -1*extra_people, ENTRIES.negative_candidates_pip_mob )
-        elseif which == DLA_SELF_CARE || which == DLA_MOBILITY
+        elseif which == dla_care || which == dla_mobility
             return make_one_set( -1*extra_people, ENTRIES.negative_candidates_dla_children )
         end
     end

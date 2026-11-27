@@ -17,7 +17,7 @@ using .ModelHousehold:
 using .STBParameters: 
     ScottishChildPayment
 using .GeneralTaxComponents:do_stepped_tax_calculation
-using .STBIncomes
+using .Incomes
 using .Definitions
 
 using .Intermediate 
@@ -57,7 +57,7 @@ function calc_scottish_child_payment!(
         else 
             target_pid = spouse.pid
         end
-        bur.pers[target_pid].income[SCOTTISH_CHILD_PAYMENT] = scp
+        bur.pers[target_pid].income[scottish_child_payment] = scp
     end
 end
 
@@ -65,7 +65,7 @@ end
 
 This is the Scottish Government's bedroom tax
 removal for social renters. 
-DISCRETIONARY_HOUSING_PAYMENT can be used for other things, too, but not so far
+discretionary_housing_payment can be used for other things, too, but not so far
 in this model.
 
 I'm basically taking a wild guess at how this works for UC
@@ -73,7 +73,7 @@ since I can't find any documentation on what 'housing element'
 means in this context - it can't mean all of it
 regardless of total UC entitlement.
 
-Assigns a DISCRETIONARY_HOUSING_PAYMENT of the 
+Assigns a discretionary_housing_payment of the 
 minimum of hb/uc hosts and the amount of
 rooms reduction to whoever recieves uc/hb in the 1st benefit unit. 
 'But for weekly or monthly payments, the amount of a discretionary housing payment cannot be more than the amount of universal credit or housing benefit that you get to help with your rent.'
@@ -84,7 +84,7 @@ TODO parameterise this somehow - mitigate fully or whatever.
 function calc_bedroom_tax_mitigation!( 
     hr    :: HouseholdResult, 
     hh    :: Household )
-    # DISCRETIONARY_HOUSING_PAYMENT
+    # discretionary_housing_payment
     # if ! is_social_renter( hh.tenure )
     #    return
     # end
@@ -94,11 +94,11 @@ function calc_bedroom_tax_mitigation!(
     benred = hr.bus[1].bencap.reduction
     hb = 0.0
     if hrep > 0
-        hb = hr.bus[1].pers[hrep].income[HOUSING_BENEFIT]
+        hb = hr.bus[1].pers[hrep].income[housing_benefit]
     end
     uc = 0.0
     if urep > 0
-        uc = hr.bus[1].pers[urep].income[UNIVERSAL_CREDIT]
+        uc = hr.bus[1].pers[urep].income[universal_credit]
     end
     # see:
     # https://www.gov.scot/publications/scottish-discretionary-housing-payment-guidance-manual/pages/3/
@@ -111,7 +111,7 @@ function calc_bedroom_tax_mitigation!(
 
             hda = hh.gross_rent - 
                 max( 0.0, hr.bus[1].uc.housing_element - benred )
-            hr.bus[1].pers[urep].income[DISCRETIONARY_HOUSING_PAYMENT] = hda
+            hr.bus[1].pers[urep].income[discretionary_housing_payment] = hda
             # !!! FIXME!! Assume uc housing element is the 1st part to be withdrawn
             # with income so eligibiliity for DHP ceases
             # when income > housing element.
@@ -123,12 +123,12 @@ function calc_bedroom_tax_mitigation!(
             uchousing = max(
                 0.0, 
                 uche - hr.bus[1].uc.total_income - benred ) 
-            hr.bus[1].pers[urep].income[DISCRETIONARY_HOUSING_PAYMENT] = 
+            hr.bus[1].pers[urep].income[discretionary_housing_payment] = 
                 min( uchousing, rrd )
             =#
         elseif hrep > 0 && hb > 0 
             # can't exceed housing benefit
-            hr.bus[1].pers[hrep].income[DISCRETIONARY_HOUSING_PAYMENT] = 
+            hr.bus[1].pers[hrep].income[discretionary_housing_payment] = 
                 min( hb , rrd )
         end
     end

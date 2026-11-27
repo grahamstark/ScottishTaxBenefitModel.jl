@@ -24,7 +24,7 @@ using ScottishTaxBenefitModel
 using .ConsumptionData
 using .Definitions
 using .GeneralTaxComponents: RateBands
-using .STBIncomes
+using .Incomes
 using .TimeSeriesUtils: fy, fy_array
 using .Utils
 
@@ -124,7 +124,7 @@ end
     lower :: RT = 58.70
     extra_people :: RT = 0
     candidates = Set{OneIndex}()
-    slot :: Incomes = ATTENDANCE_ALLOWANCE
+    slot :: Income = attendance_allowance
 end
 
 @with_kw mutable struct ChildBenefit{RT<:Real}
@@ -145,8 +145,8 @@ end
     mob_low  :: RT = 23.20
     extra_people :: RT = 0
     candidates = Set{OneIndex}()
-    care_slot :: Incomes = DLA_SELF_CARE
-    mob_slot :: Incomes = DLA_MOBILITY
+    care_slot :: Income = dla_care
+    mob_slot :: Income = dla_mobility
 end
 
 @with_kw mutable struct ScottishChildDisabilityPayment{RT<:Real}
@@ -167,11 +167,11 @@ end
     scottish_supplement :: RT = 231.40 # per 6 months
     hours :: Int = 35
     gainful_employment_min :: RT = 123.0
-    earnings = IncomesSet([SELF_EMPLOYMENT_INCOME,WAGES])
-    deductions = IncomesSet([INCOME_TAX,NATIONAL_INSURANCE])
+    earnings = IncomeSet([self_employment_income,wages])
+    deductions = IncomeSet([income_tax,national_insurance])
     extra_people :: RT = 0
     candidates = Set{OneIndex}()
-    slot :: Incomes = CARERS_ALLOWANCE
+    slot :: Income = carers_allowance
 end
 
 @with_kw mutable struct PersonalIndependencePayment{RT<:Real}
@@ -183,8 +183,8 @@ end
     extra_people :: RT = 0 # FIXME this is the same for mob/daily living
     mobility_candidates = Set{OneIndex}()        
     dl_candidates = Set{OneIndex}()        
-    care_slot :: Incomes = PERSONAL_INDEPENDENCE_PAYMENT_DAILY_LIVING
-    mob_slot :: Incomes = PERSONAL_INDEPENDENCE_PAYMENT_MOBILITY
+    care_slot :: Income = pip_daily_living
+    mob_slot :: Income = pip_mobility
 end
 
 @with_kw mutable struct ContributoryESA{RT<:Real}
@@ -536,8 +536,8 @@ end
     class_2_rate :: RT = 3.00;
     class_4_rates :: RateBands{RT} = [0.0, 9.0, 2.0 ]
     class_4_bands :: RateBands{RT} = [8_632.0, 50_000.0, 99999999999999.9 ]
-    class_1_income = IncludedItems([WAGES],[PENSION_CONTRIBUTIONS_EMPLOYER])
-    class_4_income = IncomesSet([SELF_EMPLOYMENT_INCOME])
+    class_1_income = IncludedItems([wages],[employer_pension_contributions])
+    class_4_income = IncomeSet([self_employment_income])
         ## some modelling of u21s and u25s in apprentiships here..
     # gross_to_net_lookup = BudgetConstraint(undef,0)
 end
@@ -584,25 +584,25 @@ end
     severe_disability_couple :: RT = 131.70
     pensioner_is :: RT = 140.40
     disability_premium_qualifying_benefits = [
-        DLA_SELF_CARE,
-        DLA_MOBILITY,
-        PERSONAL_INDEPENDENCE_PAYMENT_DAILY_LIVING,
-        PERSONAL_INDEPENDENCE_PAYMENT_MOBILITY,
-        ATTENDANCE_ALLOWANCE,
-        SEVERE_DISABILITY_ALLOWANCE,
-        INCAPACITY_BENEFIT,
-        CHILD_DISABILITY_PAYMENT_CARE,
-        CHILD_DISABILITY_PAYMENT_MOBILITY,
-        PENSION_AGE_DISABILITY,
-        ADP_DAILY_LIVING,
-        ADP_MOBILITY ]
+        dla_care,
+        dla_mobility,
+        pip_daily_living,
+        pip_mobility,
+        attendance_allowance,
+        severe_disability_allowance,
+        incapacity_benefit,
+        cdp_care,
+        cdp_mobility,
+        pension_age_disability_payment,
+        adp_daily_living,
+        adp_mobility ]
     enhanced_disability_premium_qualifying_benefits = [
-        PERSONAL_INDEPENDENCE_PAYMENT_DAILY_LIVING,
-        DLA_SELF_CARE,
-        ATTENDANCE_ALLOWANCE,
-        ADP_DAILY_LIVING,
-        CHILD_DISABILITY_PAYMENT_CARE,
-        PENSION_AGE_DISABILITY # FIXME 11/03/25 CHECK THESE
+        pip_daily_living,
+        dla_care,
+        attendance_allowance,
+        adp_daily_living,
+        cdp_care,
+        pension_age_disability_payment # FIXME 11/03/25 CHECK THESE
     ]
 end
 
@@ -649,13 +649,13 @@ end
     maximum_ages = [5,99]
     max_num_children = 99
     qualifying_benefits = [
-        CHILD_TAX_CREDIT,
-        UNIVERSAL_CREDIT,
-        INCOME_SUPPORT,
-        WORKING_TAX_CREDIT,
-        PENSION_CREDIT,
-        NON_CONTRIB_JOBSEEKERS_ALLOWANCE,
-        NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE
+        child_tax_credit,
+        universal_credit,
+        income_support,
+        working_tax_credit,
+        pension_credit,
+        jsa_income_based,
+        esa_income_related
     ]
 end
     
@@ -1193,7 +1193,7 @@ function weeklyise!( indir :: IndirectTaxSystem ;
 end 
 
 @with_kw mutable struct DataAdjustments{RT<:Real}
-    pct_income_changes = Incomes_Dict{RT}()
+    pct_income_changes = Dict{Income,RT}()
     pct_housing = zeros(RT,8)
     pct_wealth = zeros(RT,5)
     employment_changes = zeros(RT,8) # numbers of people, holding total employment constant, 
@@ -1269,23 +1269,23 @@ on UB settings.
 """
 function make_ubi_pre_adjustments!( sys :: TaxBenefitSystem )
     if sys.ubi.ub_as_mt_income
-        push!(sys.uc.other_income,BASIC_INCOME)
-        push!( sys.lmt.income_rules.incomes.included, BASIC_INCOME )
-        push!( sys.lmt.income_rules.hb_incomes, BASIC_INCOME )
-        push!( sys.lmt.income_rules.pc_incomes, BASIC_INCOME )
-        push!( sys.lmt.income_rules.sc_incomes, BASIC_INCOME )
+        push!(sys.uc.other_income,basic_income)
+        push!( sys.lmt.income_rules.incomes.included, basic_income )
+        push!( sys.lmt.income_rules.hb_incomes, basic_income )
+        push!( sys.lmt.income_rules.pc_incomes, basic_income )
+        push!( sys.lmt.income_rules.sc_incomes, basic_income )
     else
-        delete!(sys.uc.other_income,BASIC_INCOME)
-        delete!( sys.lmt.income_rules.incomes.included, BASIC_INCOME )
-        delete!( sys.lmt.income_rules.hb_incomes, BASIC_INCOME )
-        delete!( sys.lmt.income_rules.pc_incomes, BASIC_INCOME )
-        delete!( sys.lmt.income_rules.sc_incomes, BASIC_INCOME )   
+        delete!(sys.uc.other_income,basic_income)
+        delete!( sys.lmt.income_rules.incomes.included, basic_income )
+        delete!( sys.lmt.income_rules.hb_incomes, basic_income )
+        delete!( sys.lmt.income_rules.pc_incomes, basic_income )
+        delete!( sys.lmt.income_rules.sc_incomes, basic_income )   
     end
 
     if sys.ubi.ub_taxable
-        push!(sys.it.non_savings_income, BASIC_INCOME )
+        push!(sys.it.non_savings_income, basic_income )
     else
-        delete!(sys.it.non_savings_income, BASIC_INCOME )
+        delete!(sys.it.non_savings_income, basic_income )
     end
 
     if sys.ubi.mt_bens_treatment == ub_as_is

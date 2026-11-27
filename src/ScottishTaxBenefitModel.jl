@@ -19,11 +19,10 @@ export EnumeratedArrays
 include("Utils.jl" )
 export Utils
 
-# The new single income enum. Deliberately NOT exported until the old enums
-# (Definitions.Incomes_Type, STBIncomes.Incomes) are removed: the module name
-# would clash with STBIncomes.Incomes, and its members with Incomes_Type's.
-# Use it qualified: `import ScottishTaxBenefitModel.Incomes as Inc`.
+# The single income enum, its groupings and the income definitions used by
+# the tax and benefit calculations (replaces STBIncomes and Definitions.Incomes_Type).
 include( "Incomes.jl" ) # after Utils: uses pretty, md_format
+export Incomes
 
 include( "Randoms.jl")
 export Randoms
@@ -39,9 +38,6 @@ export Definitions
 
 include( "RunSettings.jl" )
 export RunSettings
-
-include("STBIncomes.jl")
-export STBIncomes
 
 include( "EquivalenceScales.jl")
 export EquivalenceScales

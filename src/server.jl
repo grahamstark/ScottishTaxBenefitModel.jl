@@ -16,6 +16,7 @@ using PovertyAndInequalityMeasures
 import ScottishTaxBenefitModel: Definitions, FRSHouseholdGetter, ExampleHouseholdGetter
    ModelHousehold, Utils, MiniTB, GeneralTaxComponents, WebModelLibs
 using .Definitions
+using .Incomes
 using .FRSHouseholdGetter
 using .ExampleHouseholdGetter
 using .ModelHousehold

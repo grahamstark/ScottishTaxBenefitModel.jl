@@ -9,7 +9,7 @@ using .ModelHousehold
 using .RunSettings
 using .Results
 using .Intermediate
-using .STBIncomes
+using .Incomes
 using .ExampleHelpers
 
 sys = get_system( year=2019, scotland=true )
@@ -107,7 +107,7 @@ end
         println( "on $(iname(i))" )
         @test bres.pers[hpid].income[i] == 0
     end
-    for i in [CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE, CONTRIB_JOBSEEKERS_ALLOWANCE]
+    for i in [esa_contributory, jsa_contributory]
         println( "on $(iname(i)) testing for zero " )
         @test bres.pers[hpid].income[i] == 1.0 
     end
@@ -128,7 +128,7 @@ end
             nbus = size(bus)[1]
             for bno in eachindex(bus)
                 @test typeof(bus[bno]) <: BenefitUnit
-                hres.bus[bno].income[CHILD_TAX_CREDIT] = 1.0
+                hres.bus[bno].income[child_tax_credit] = 1.0
                 route = route_to_uc_or_legacy(
                     settings,
                     bus[bno],
@@ -140,8 +140,8 @@ end
                     settings,
                     bus[bno],
                     hres.bus[bno])
-                hres.bus[bno].income[CHILD_TAX_CREDIT] = 0
-                hres.bus[bno].income[UNIVERSAL_CREDIT] = 1
+                hres.bus[bno].income[child_tax_credit] = 0
+                hres.bus[bno].income[universal_credit] = 1
                 @assert route == uc_bens
 
             end # bus

@@ -13,6 +13,8 @@ import Base.show
 
 using ScottishTaxBenefitModel
 using .Definitions
+using .EnumeratedArrays: nonzero_pairs
+using .Incomes
 using .Utils: 
     has_non_z, 
     todays_date, 
@@ -121,8 +123,8 @@ mutable struct Person{RT<:Real}
 
     age_started_first_job :: Int
 
-    income::Incomes_Dict{RT}
-    benefit_ratios :: Incomes_Dict{RT}
+    income :: IncomesArray{RT}
+    benefit_ratios :: IncomesArray{RT} # 0 = no recorded ratio
     
     jsa_type :: JSAType # FIXME change this name
     esa_type :: JSAType
@@ -295,7 +297,7 @@ function interview_date( hh :: Household ) :: Date
 end
 
 function uprate!( pid :: BigInt, year::Integer, quarter::Integer, person :: Person )
-    for (t,inc) in person.income
+    for (t,inc) in nonzero_pairs( person.income )
             person.income[t] = uprate( inc, year, quarter, UPRATE_MAPPINGS[t])
     end
     for (a,ass) in person.assets
@@ -716,7 +718,7 @@ for now until we get the regressions done
 we use historic benefits here since this uses actual data
 """
 function pers_is_carer( pers :: Person, params ... ) :: Bool
-    if has_non_z( pers.income, carers_allowance )
+    if (pers.income[carers_allowance] != 0)
         return true
     end
     # FIXME check/parameterise this
@@ -730,10 +732,10 @@ const DISABLE_BENEFITS = [
     severe_disability_allowance,
     attendance_allowance,
     incapacity_benefit,
-    dlaself_care,
-    dlamobility,
-    personal_independence_payment_daily_living,
-    personal_independence_payment_mobility]
+    dla_care,
+    dla_mobility,
+    pip_daily_living,
+    pip_mobility]
     
 
 """
@@ -777,7 +779,7 @@ function pers_is_disabled( pers :: Person, params ... ) :: Bool
     end
        
     for k in DISABLE_BENEFITS
-        if has_non_z( pers.income, k )
+        if (pers.income[k] != 0)
             return true
         end
     end # loop
@@ -810,7 +812,7 @@ ge_age( pers :: Person, age ... ) = pers.age >= age[1]
 
 between_ages( pers :: Person, age ... ) = age[1] <= pers.age <= age[2] 
 
-has_income( pers::Person, which :: Incomes_Type ) = haskey( pers.income, which )
+has_income( pers::Person, which :: Income ) = pers.income[which] != 0
 
 function has_income( pers::Person, which ... )::Bool
     for k in which

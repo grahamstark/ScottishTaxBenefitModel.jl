@@ -19,6 +19,7 @@ using .Utils
 using .MiniTB
 using .GeneralTaxComponents
 using .Definitions
+using .Incomes
 using .RunSettings: Settings
 
 export do_one_run, local_makebc, load_data
@@ -260,7 +261,7 @@ end
 
 function map_to_example( modelpers :: ModelHousehold.Person ) :: MiniTB.Person
    inc = 0.0
-   for (k,v) in modelpers.income
+   for v in modelpers.income # every Income; zeros add nothing
       inc += v
    end
    sex = MiniTB.Female

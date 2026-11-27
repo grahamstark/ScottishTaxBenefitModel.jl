@@ -13,7 +13,7 @@ using .ModelHousehold: count,Household, le_age, ge_age
 using .Monitor: Progress
 using .Results: aggregate!, init_household_result
 using .RunSettings
-using .STBIncomes
+using .Incomes
 using .STBParameters
 using .UBI: calc_UBI!,make_ubi_post_adjustments! 
 
@@ -67,8 +67,8 @@ end
     @test sys.lmt.working_tax_credit.abolished == true
     @test sys.lmt.child_tax_credit.abolished == true
 
-    @test BASIC_INCOME in sys.lmt.income_rules.sc_incomes 
-    @test ! (BASIC_INCOME in sys.it.non_savings_income)
+    @test basic_income in sys.lmt.income_rules.sc_incomes 
+    @test ! (basic_income in sys.it.non_savings_income)
 
 end
 
@@ -128,7 +128,7 @@ end
                 numads*sys.ubi.adult_amount+
                 numpens*sys.ubi.universal_pension
             if ent == ub_ent_all
-                @test hres.income[BASIC_INCOME] ≈ ubit
+                @test hres.income[basic_income] ≈ ubit
             elseif ent == ub_ent_all_but_non_jobseekers
                 # FIXME expand this ti BUs and Dan's elig categories
             elseif ent == ub_ent_only_in_work 
@@ -157,7 +157,7 @@ end
             )
             aggregate!( hh, hres )
             # TODO test the f**k out of this
-            bi = hres.income[BASIC_INCOME]
+            bi = hres.income[basic_income]
             println( "hh $(hht)  thresh=$thresh bi=$bi")
         end
             #=

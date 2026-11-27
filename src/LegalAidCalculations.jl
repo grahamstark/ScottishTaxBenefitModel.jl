@@ -28,7 +28,7 @@ using .Results:
     LegalAidResult,
     OneLegalAidResult
 
-using .STBIncomes
+using .Incomes
 
 using .STBParameters:
     cont_proportion,
@@ -134,11 +134,11 @@ function calc_legal_aid!(
     for (pid,pers) in bu.people
         income = bres.pers[pid].income
         # CHECK next 3 - 2nd bus can't claim housing costs?? , but these should be zero anyway
-        hb += income[HOUSING_BENEFIT]
-        ctb += income[COUNCIL_TAX_BENEFIT]
-        ct += income[LOCAL_TAXES]
-        onela.uc_entitlement += income[UNIVERSAL_CREDIT]
-        maintenance += income[ALIMONY_AND_CHILD_SUPPORT_PAID]
+        hb += income[housing_benefit]
+        ctb += income[council_tax_reduction]
+        ct += income[local_taxes]
+        onela.uc_entitlement += income[universal_credit]
+        maintenance += income[maintenance_paid]
         child_costs += pers.cost_of_childcare
         workexp += pers.work_expenses + pers.travel_to_work
         repayments += pers.debt_repayments #  make_repayments( pers )
@@ -258,8 +258,8 @@ function calc_legal_aid!(
         if any_positive( bres.pers[pid].income, lasys.passported_benefits )
             onela.passported = true
         end
-        if ( UNIVERSAL_CREDIT in lasys.passported_benefits ) && 
-            any_positive( bres.pers[pid].income, [UNIVERSAL_CREDIT] )
+        if ( universal_credit in lasys.passported_benefits ) && 
+            any_positive( bres.pers[pid].income, [universal_credit] )
             passported_on_uc = true
         end
     end

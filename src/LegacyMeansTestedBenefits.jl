@@ -8,7 +8,7 @@ using Dates
 using ScottishTaxBenefitModel
 using .Definitions
 
-using .STBIncomes
+using .Incomes
 
 using .Utils: to_md_table
 
@@ -128,18 +128,18 @@ function calc_incomes(
         pres = bur.pers[pid]
         gpc = gross_pension_contributions(pres)
         gross = 
-            pres.income[WAGES] +
-            pres.income[SELF_EMPLOYMENT_INCOME] # this includes losses
+            pres.income[wages] +
+            pres.income[self_employment_income] # this includes losses
         if which_ben in [pc,is,jsa,esa,hb,ctr]
             net = 
                 gross - ## FIXME parameterise this so we can use gross/net
-                pres.income[INCOME_TAX] - # it.non_savings_tax - ## FIXME?? income[INCOME_TAX] ??
-                pres.income[NATIONAL_INSURANCE] - 
-                0.5*gpc # .income[PENSION_CONTRIBUTIONS_EMPLOYEE]
-            # println( "net=$net; gross=$gross pres.it.non_savings_tax = $(pres.it.non_savings_tax) gpc=$gpc ni=$(pres.income[NATIONAL_INSURANCE])")
+                pres.income[income_tax] - # it.non_savings_tax - ## FIXME?? income[income_tax] ??
+                pres.income[national_insurance] - 
+                0.5*gpc # .income[employee_pension_contributions]
+            # println( "net=$net; gross=$gross pres.it.non_savings_tax = $(pres.it.non_savings_tax) gpc=$gpc ni=$(pres.income[national_insurance])")
         else
             # wtc,ctr all pension contributions but not IT/NI
-            gross = max( 0.0, gross - gross_pension_contributions(pres)) # .income[PENSION_CONTRIBUTIONS_EMPLOYEE])
+            gross = max( 0.0, gross - gross_pension_contributions(pres)) # .income[employee_pension_contributions])
             net = gross
         end
         gross_earn += gross
@@ -177,7 +177,7 @@ function calc_incomes(
 
     if( which_ben in [hb,ctr] ) 
         # fixme do this above
-        if has_any( bur, CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE, NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE )     
+        if has_any( bur, esa_contributory, esa_income_related )     
             disreg = incrules.high
         end
         # HB disregard CPAG p432 this, too, is very approximate
@@ -205,7 +205,7 @@ function calc_incomes(
         # hack based on CPAG CRT
         # https://cpag.org.uk/welfare-rights/benefits-scotland/scottish-benefits/help-council-tax/calculating-working-age-scottish-council-tax-reduction
         if which_ben == ctr 
-            uc = total( bur, UNIVERSAL_CREDIT )
+            uc = total( bur, universal_credit )
             relevant_uc = min( uc, bur.uc.child_element )
             # println( "uc = $uc bur.uc.child_element = $(bur.uc.child_element) => relevant_uc=$relevant_uc")
             other += relevant_uc
@@ -389,7 +389,7 @@ function num_qualifying_for_severe_disability(
               pers.pip_daily_living_type == enhanced_pip )
               n += 1
         end
-        if bures.pers[pid].income[CARERS_ALLOWANCE] > 0
+        if bures.pers[pid].income[carers_allowance] > 0
             n -= 1
         end
     end    
@@ -424,19 +424,19 @@ function qualifies_for_enhanced_disability(
         pers.sex )
         return false
     end
-    if any_positive( pres.income, [NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE,CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE])
+    if any_positive( pres.income, [esa_income_related,esa_contributory])
         return true
     end
     for p1 in [
-        PERSONAL_INDEPENDENCE_PAYMENT_DAILY_LIVING,
-        ADP_DAILY_LIVING]
+        pip_daily_living,
+        adp_daily_living]
         if p1 in prem_sys.enhanced_disability_premium_qualifying_benefits
             if pres.income[p1] >= nmt.pip.dl_enhanced
                 return true
             end
         end
     end
-    for p1 in [DLA_SELF_CARE, CHILD_DISABILITY_PAYMENT_CARE]
+    for p1 in [dla_care, cdp_care]
         if p1 in prem_sys.enhanced_disability_premium_qualifying_benefits
             if pres.income[p1] >= nmt.dla.care_high
                 return true
@@ -470,12 +470,12 @@ function qualifies_for_severe_disability_premium(
     prem_sys :: Premia ) :: Bool
     return qualifies_for_disability_premium( pers, pres, prem_sys ) &&
         any_positive( pres.income, 
-            [PERSONAL_INDEPENDENCE_PAYMENT_DAILY_LIVING,
-            ADP_DAILY_LIVING,
-            DLA_SELF_CARE, 
-            CHILD_DISABILITY_PAYMENT_CARE,
-            ATTENDANCE_ALLOWANCE, 
-            PENSION_AGE_DISABILITY] )
+            [pip_daily_living,
+            adp_daily_living,
+            dla_care, 
+            cdp_care,
+            attendance_allowance, 
+            pension_age_disability_payment] )
 end 
 
 function calc_premia(     
@@ -712,7 +712,7 @@ function calcWTC_CTC!(
     if other_income < wtc.non_earnings_minima
         other_income = 0.0
     end
-    nsi = it.non_savings_income - (total( bures, PENSION_CONTRIBUTIONS_EMPLOYEE )+it.pension_relief_at_source )
+    nsi = it.non_savings_income - (total( bures, employee_pension_contributions )+it.pension_relief_at_source )
     income = other_income + nsi
     wtc_elements = 0.0
     ctc_elements = 0.0
@@ -769,13 +769,13 @@ function calcWTC_CTC!(
     bu_lmt.wtc_ctc_threshold = threshold
 
     # to spouse if has one
-    recipient = make_recipient( bu, WORKING_TAX_CREDIT )
+    recipient = make_recipient( bu, working_tax_credit )
     bures.legacy_mtbens.wtc_recipient = recipient
-    bures.pers[recipient].income[WORKING_TAX_CREDIT] = wtc_amt
+    bures.pers[recipient].income[working_tax_credit] = wtc_amt
     # println( "wtc repipient=$recipient amount=$wtc_amt")
 
-    recipient = make_recipient( bu, CHILD_TAX_CREDIT )
-    bures.pers[recipient].income[CHILD_TAX_CREDIT] = ctc_amt
+    recipient = make_recipient( bu, child_tax_credit )
+    bures.pers[recipient].income[child_tax_credit] = ctc_amt
 end
 
 
@@ -798,14 +798,14 @@ function calc_NDDs(
         persr = bur.pers[pid]
         # fixme check this list & reference
         if any_positive( persr.income, 
-            [ATTENDANCE_ALLOWANCE,
-             DLA_SELF_CARE,
-             PERSONAL_INDEPENDENCE_PAYMENT_DAILY_LIVING,
-             ADP_DAILY_LIVING,
-             CHILD_DISABILITY_PAYMENT_CARE,
-             CHILD_DISABILITY_PAYMENT_MOBILITY,
-             ADP_MOBILITY,
-             PENSION_CREDIT] )
+            [attendance_allowance,
+             dla_care,
+             pip_daily_living,
+             adp_daily_living,
+             cdp_care,
+             cdp_mobility,
+             adp_mobility,
+             pension_credit] )
             pays_ndd = false
         elseif pers.registered_blind || pers.registered_partially_sighted
             pays_ndd = false
@@ -814,9 +814,9 @@ function calc_NDDs(
         elseif pers.age < 25 
             if any_positive( 
                     persr.income,
-                    [INCOME_SUPPORT,
-                    NON_CONTRIB_JOBSEEKERS_ALLOWANCE, 
-                    NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE] )
+                    [income_support,
+                    jsa_income_based, 
+                    esa_income_related] )
                 pays_ndd = false
             end
         end
@@ -854,7 +854,7 @@ function calculateHB_CTR!(
     @argcheck which_ben in [ctr, hb]
 
     eligible_amount = which_ben == ctr ? 
-        total(household_result, LOCAL_TAXES ) :
+        total(household_result, local_taxes ) :
         household_result.housing.allowed_rent
        
     bus = get_benefit_units( hh )
@@ -903,11 +903,11 @@ function calculateHB_CTR!(
                 end
                 
             end
-            recipient = make_recipient( bu, HOUSING_BENEFIT )
+            recipient = make_recipient( bu, housing_benefit )
             bures.legacy_mtbens.hb_recipient = recipient
             bures.legacy_mtbens.ctr_recipient = recipient
             if which_ben == hb
-                bures.pers[recipient].income[HOUSING_BENEFIT] = benefit
+                bures.pers[recipient].income[housing_benefit] = benefit
                 bures.legacy_mtbens.hb_passported = passported
                 bures.legacy_mtbens.hb_eligible_rent = eligible_amount
                 if ! passported
@@ -916,7 +916,7 @@ function calculateHB_CTR!(
                     bures.legacy_mtbens.hb_incomes = incomes                           
                 end
             elseif which_ben == ctr
-                bures.pers[recipient].income[COUNCIL_TAX_BENEFIT] = benefit
+                bures.pers[recipient].income[council_tax_reduction] = benefit
                 bures.legacy_mtbens.ctr = benefit
                 bures.legacy_mtbens.ctr_passported = passported
                 bures.legacy_mtbens.ctr_eligible_amount = eligible_amount
@@ -1016,21 +1016,21 @@ function calc_legacy_means_tested_benefits!(
             # the BU - make this a function or make can_apply_for
             # specify the payee as well as whether the BU qualifies
             if can_apply_for.ctc
-                recipient = make_recipient( bu, CHILD_TAX_CREDIT )
-                bures.pers[recipient].income[CHILD_TAX_CREDIT] = 
+                recipient = make_recipient( bu, child_tax_credit )
+                bures.pers[recipient].income[child_tax_credit] = 
                     calc_full_ctc( bu, intermed, mt_ben_sys.child_tax_credit )
             end
             if can_apply_for.esa 
-                recipient = make_recipient( bu, NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE )
-                bures.pers[recipient].income[NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE] = mig_entitlement
+                recipient = make_recipient( bu, esa_income_related )
+                bures.pers[recipient].income[esa_income_related] = mig_entitlement
                 # bures.legacy_mtbens.esa = entitlement
             elseif can_apply_for.jsa
-                recipient = make_recipient( bu, NON_CONTRIB_JOBSEEKERS_ALLOWANCE )
-                bures.pers[recipient].income[NON_CONTRIB_JOBSEEKERS_ALLOWANCE] = mig_entitlement
+                recipient = make_recipient( bu, jsa_income_based )
+                bures.pers[recipient].income[jsa_income_based] = mig_entitlement
                 # bures.legacy_mtbens.jsa = entitlement
             elseif can_apply_for.is
-                recipient = make_recipient( bu, INCOME_SUPPORT )
-                bures.pers[recipient].income[INCOME_SUPPORT] = mig_entitlement
+                recipient = make_recipient( bu, income_support )
+                bures.pers[recipient].income[income_support] = mig_entitlement
                 # bures.legacy_mtbens.is = entitlement
             end
             bures.legacy_mtbens.mig_recipient = recipient
@@ -1071,7 +1071,7 @@ function calc_legacy_means_tested_benefits!(
         pc_entitlement = max( 0.0, 
             bures.legacy_mtbens.mig - 
             bures.legacy_mtbens.pc_incomes.total_income )        
-        recipient = make_recipient( bu, PENSION_CREDIT )
+        recipient = make_recipient( bu, pension_credit )
         
         if can_apply_for.sc && ( ! incomes.disqualified_on_capital ) && ( ! mt_ben_sys.savings_credit.abolished )
             scsys = mt_ben_sys.savings_credit #  shortcut
@@ -1100,12 +1100,12 @@ function calc_legacy_means_tested_benefits!(
                 else
                     scent = max( 0.0, sc_maximum - (1-scsys.withdrawal_rate)*income_over_mig)
                 end
-                bures.pers[recipient].income[SAVINGS_CREDIT] = scent
+                bures.pers[recipient].income[savings_credit] = scent
                 bures.legacy_mtbens.sc_incomes = sc_incomes  
             end
         end
         
-        bures.pers[recipient].income[PENSION_CREDIT] = pc_entitlement
+        bures.pers[recipient].income[pension_credit] = pc_entitlement
     end
     
     #
@@ -1123,10 +1123,10 @@ function calc_legacy_means_tested_benefits!(
     end
     
     if has_any( bures, 
-            PENSION_CREDIT, 
-            NON_CONTRIB_JOBSEEKERS_ALLOWANCE,
-            NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE,
-            INCOME_SUPPORT )        
+            pension_credit, 
+            jsa_income_based,
+            esa_income_related,
+            income_support )        
         bures.legacy_mtbens.hb_passported = true
         bures.legacy_mtbens.ctr_passported = true
  

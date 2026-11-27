@@ -3,7 +3,7 @@ using Dates: Date
 
 using ScottishTaxBenefitModel
 
-using .STBIncomes
+using .Incomes
 using .ModelHousehold:
     Household,
     Person,
@@ -72,14 +72,14 @@ init_data()
     for i in 1:4
         hh.people[ RUK_PERSON ].income[wages] = wage[i]
         hh.people[ RUK_PERSON ].income[bank_interest] = savings[i]
-        hh.people[ RUK_PERSON ].income[stocks_shares] = divs[i]
+        hh.people[ RUK_PERSON ].income[dividends] = divs[i]
         println( "council $(hh.council)" )
         hres = ScottishTaxBenefitModel.SingleHouseholdCalculations.do_one_calc( hh, sys[1] )
         hres_scot = ScottishTaxBenefitModel.SingleHouseholdCalculations.do_one_calc( hh, sys[2] )
         if i == 1
-            @test round(hres_scot.bus[1].pers[RUK_PERSON].income[INCOME_TAX]*WEEKS_PER_YEAR) ≈ 9_044
+            @test round(hres_scot.bus[1].pers[RUK_PERSON].income[income_tax]*WEEKS_PER_YEAR) ≈ 9_044
         end
-        @test hres.bus[1].pers[RUK_PERSON].income[INCOME_TAX] ≈ liabilities[i]
+        @test hres.bus[1].pers[RUK_PERSON].income[income_tax] ≈ liabilities[i]
     end
 end
 

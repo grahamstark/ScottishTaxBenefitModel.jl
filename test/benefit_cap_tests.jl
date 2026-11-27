@@ -27,7 +27,7 @@ using .Intermediate:
    
 using .STBParameters
 using .STBOutput
-using .STBIncomes
+using .Incomes
    
 using .Results: 
     BenefitUnitResult,
@@ -66,8 +66,8 @@ settings = Settings()
         for hb in 200.0:200:1_000
             for cb in [20,50,100]
                 res = init_household_result( hh )
-                res.bus[1].pers[head.pid].income[HOUSING_BENEFIT] = hb
-                res.bus[1].pers[spid].income[CHILD_BENEFIT] = cb
+                res.bus[1].pers[head.pid].income[housing_benefit] = hb
+                res.bus[1].pers[spid].income[child_benefit] = cb
                 for buno in eachindex(bus) 
                     buint = intermed.buint[buno]
                     apply_benefit_cap!(
@@ -87,7 +87,7 @@ settings = Settings()
                         @test approx_geq(res.bus[buno].bencap.cap,total( res.bus[buno], LEGACY_CAP_BENEFITS)) 
                     end
                     if buno == 1
-                        println( "res.bus[$buno].pers[\$(head.pid)].income[HOUSING_BENEFIT] = $(res.bus[buno].pers[head.pid].income[HOUSING_BENEFIT])\n\n" ) 
+                        println( "res.bus[$buno].pers[\$(head.pid)].income[housing_benefit] = $(res.bus[buno].pers[head.pid].income[housing_benefit])\n\n" ) 
                     end
                 end # bus
             end # cbs

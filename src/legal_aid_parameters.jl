@@ -19,98 +19,98 @@ end
 
 const DEFAULT_LA_INCOME = IncludedItems(
     [
-        WAGES,
-        SELF_EMPLOYMENT_INCOME,
-        PRIVATE_PENSIONS,
-        NATIONAL_SAVINGS,
-        BANK_INTEREST,
-        STOCKS_SHARES,
-        INDIVIDUAL_SAVINGS_ACCOUNT,
-        PROPERTY, 
-        ROYALTIES, 
-        BONDS_AND_GILTS, 
-        OTHER_INVESTMENT_INCOME,
-        OTHER_INCOME,
-        ALIMONY_AND_CHILD_SUPPORT_RECEIVED,
-        PRIVATE_SICKNESS_SCHEME_BENEFITS,
-        ACCIDENT_INSURANCE_SCHEME_BENEFITS, 
-        HOSPITAL_SAVINGS_SCHEME_BENEFITS,
-        UNEMPLOYMENT_OR_REDUNDANCY_INSURANCE, 
-        PERMANENT_HEALTH_INSURANCE,
-        ANY_OTHER_SICKNESS_INSURANCE, 
-        CRITICAL_ILLNESS_COVER,
-        TRADE_UNION_SICK_OR_STRIKE_PAY,
+        wages,
+        self_employment_income,
+        private_pensions,
+        national_savings,
+        bank_interest,
+        dividends,
+        isa_income,
+        property_income, 
+        royalties, 
+        bond_and_gilt_interest, 
+        other_investment_income,
+        other_income,
+        maintenance_received,
+        private_sickness_scheme,
+        accident_insurance, 
+        hospital_savings_scheme,
+        unemployment_insurance, 
+        permanent_health_insurance,
+        other_sickness_insurance, 
+        critical_illness_cover,
+        trade_union_sick_and_strike_pay,
         
 
     ],
     [        
-        INCOME_TAX,
-        NATIONAL_INSURANCE,
-        LOCAL_TAXES        
+        income_tax,
+        national_insurance,
+        local_taxes        
     ] )
 
 # https://www.slab.org.uk/solicitors/legal-aid-legislation/civil-legal-aid-regulations/the-civil-legal-aid-scotland-regulations-2002/#contS2
 const DISREGARDED_BENEFITS_CIVIL = [
     # 5:
-    STUDENT_LOANS,
-    INCOME_SUPPORT,
-    NON_CONTRIB_JOBSEEKERS_ALLOWANCE, 
-    NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE, # ppt
+    student_loans,
+    income_support,
+    jsa_income_based, 
+    esa_income_related, # ppt
     
-    PENSION_CREDIT,
-    SAVINGS_CREDIT,
+    pension_credit,
+    savings_credit,
     
-    UNIVERSAL_CREDIT, # ppt, but in case not
+    universal_credit, # ppt, but in case not
     # 7:
-    ATTENDANCE_ALLOWANCE,
-    CARERS_ALLOWANCE,        
-    CARERS_ALLOWANCE_SUPPLEMENT,
-    SEVERE_DISABILITY_ALLOWANCE,
-    DLA_SELF_CARE,
-    DLA_MOBILITY,
-    PERSONAL_INDEPENDENCE_PAYMENT_DAILY_LIVING,
-    PERSONAL_INDEPENDENCE_PAYMENT_MOBILITY,
-    SCOTTISH_CHILD_PAYMENT, # should always be ppt
-    CHILD_DISABILITY_PAYMENT_CARE,
-    CHILD_DISABILITY_PAYMENT_MOBILITY,
-    PENSION_AGE_DISABILITY,
-    ADP_DAILY_LIVING,
-    ADP_MOBILITY ]
+    attendance_allowance,
+    carers_allowance,        
+    carers_allowance_supplement,
+    severe_disability_allowance,
+    dla_care,
+    dla_mobility,
+    pip_daily_living,
+    pip_mobility,
+    scottish_child_payment, # should always be ppt
+    cdp_care,
+    cdp_mobility,
+    pension_age_disability_payment,
+    adp_daily_living,
+    adp_mobility ]
 
 # https://www.slab.org.uk/solicitors/legal-aid-legislation/advice-and-assistance/the-advice-and-assistance-scotland-regulations-1996/#contS2
 # #5
 const  DISREGARDED_BENEFITS_AA = [
-    PERSONAL_INDEPENDENCE_PAYMENT_DAILY_LIVING,
-    PERSONAL_INDEPENDENCE_PAYMENT_MOBILITY,
-    CHILD_DISABILITY_PAYMENT_CARE,
-    CHILD_DISABILITY_PAYMENT_MOBILITY,
-    PENSION_AGE_DISABILITY,
-    ADP_DAILY_LIVING,
-    ADP_MOBILITY,
-    DLA_SELF_CARE,
-    DLA_MOBILITY,
-    SEVERE_DISABILITY_ALLOWANCE,
-    STATE_PENSION,
-    HOUSING_BENEFIT,
-    COUNCIL_TAX_BENEFIT,
-    NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE,
-    NON_CONTRIB_JOBSEEKERS_ALLOWANCE,
-    CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE,
-    WINTER_FUEL_PAYMENTS,
-    ATTENDANCE_ALLOWANCE,
-    BEREAVEMENT_ALLOWANCE,
-    CHILD_BENEFIT,
-    GUARDIANS_ALLOWANCE,
-    INCAPACITY_BENEFIT,
-    PENSION_CREDIT,
-    STUDENT_LOANS,
-    CARERS_ALLOWANCE_SUPPLEMENT,
+    pip_daily_living,
+    pip_mobility,
+    cdp_care,
+    cdp_mobility,
+    pension_age_disability_payment,
+    adp_daily_living,
+    adp_mobility,
+    dla_care,
+    dla_mobility,
+    severe_disability_allowance,
+    state_pension,
+    housing_benefit,
+    council_tax_reduction,
+    esa_income_related,
+    jsa_income_based,
+    esa_contributory,
+    winter_heating_payment,
+    attendance_allowance,
+    bereavement_support_payment,
+    child_benefit,
+    guardians_allowance,
+    incapacity_benefit,
+    pension_credit,
+    student_loans,
+    carers_allowance_supplement,
 
-    CONTRIB_JOBSEEKERS_ALLOWANCE,
-    WORKING_TAX_CREDIT,
-    CHILD_TAX_CREDIT,
-    UNIVERSAL_CREDIT,
-    INCOME_SUPPORT ]
+    jsa_contributory,
+    working_tax_credit,
+    child_tax_credit,
+    universal_credit,
+    income_support ]
 
 function zero_premia( RT :: DataType ) :: Premia
     prems = Premia{RT}()
@@ -178,11 +178,11 @@ end
     income_contribution_rates :: RateBands{RT} =  [0.0,33.0,50.0,100.0]
     income_contribution_limits :: RateBands{RT} =  [3_521.0, 11_540.0, 15_743, 26_239.0]        
     
-    passported_benefits        = IncomesSet([
-        INCOME_SUPPORT, 
-        NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE,
-        NON_CONTRIB_JOBSEEKERS_ALLOWANCE, 
-        UNIVERSAL_CREDIT])
+    passported_benefits        = IncomeSet([
+        income_support, 
+        esa_income_related,
+        jsa_income_based, 
+        universal_credit])
     pensioner_age_limit        = 9999
     # capital from wealth tax
     included_capital = WealthSet([net_financial_wealth,net_physical_wealth,second_homes])

@@ -19,13 +19,13 @@ using .FRSHouseholdGetter: get_interview_years
     @test benefit_ratio(
         1999,
         be_99,
-        bereavement_allowance_or_widowed_parents_allowance_or_bereavement
+        bereavement_support_payment
     ) ≈ 1
 
     @test benefit_ratio(
         2020,
         be_99,
-        bereavement_allowance_or_widowed_parents_allowance_or_bereavement
+        bereavement_support_payment
     ) ≈ be_99/121.95
 
     @test benefit_ratio(

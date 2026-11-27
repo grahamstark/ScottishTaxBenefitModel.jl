@@ -10,7 +10,7 @@ using .BenefitGenerosity: initialise, to_set, change_status, adjust_disability_e
 using .NonMeansTestedBenefits: calc_pip, calc_dla, calc_attendance_allowance, calc_ruk_dla
 using .Definitions
 using .RunSettings
-using .STBIncomes
+using .Incomes
 
 using .ExampleHelpers
 

@@ -4,7 +4,7 @@ using .ModelHousehold: Household, Person, People_Dict, default_bu_allocation
 
 using .ExampleHouseholdGetter
 using .Definitions
-using .STBIncomes
+using .Incomes
 using .NationalInsuranceCalculations: 
     calculate_national_insurance!,
     calc_class1_secondary
@@ -52,7 +52,7 @@ end #
         # pers.income[wages] = income[i]
         println( "case $i income = $(income[i])")
         pres = IndividualResult{Float64}()
-        pres.income[WAGES] = income[i]
+        pres.income[wages] = income[i]
         calculate_national_insurance!( pres, pers, nisys )
         class1sec = calc_class1_secondary( income[i], pers, nisys ).due
         @test pres.ni.class_1_primary ≈ nidue[i][1]
@@ -78,7 +78,7 @@ end
     nisys.class_4_bands *= WEEKS_PER_YEAR
     for i in 1:size(seinc)[1]
         pres = IndividualResult{Float64}()
-        pres.income[SELF_EMPLOYMENT_INCOME] = seinc[i]
+        pres.income[self_employment_income] = seinc[i]
         println( "case $i seinc = $(seinc[i])")
         calculate_national_insurance!( pres, pers, nisys )
         @test pres.ni.class_2 ≈ class2[i]
@@ -87,7 +87,7 @@ end
     class4 = [585.72, 3_823.12, 0.0 ]
     for i in 1:size(seinc)[1]
         pres = IndividualResult{Float64}()
-        pres.income[SELF_EMPLOYMENT_INCOME] = seinc[i]
+        pres.income[self_employment_income] = seinc[i]
         println( "case $i seinc = $(seinc[i])")
         calculate_national_insurance!( pres, pers, nisys )
         @test pres.ni.class_4 ≈ class4[i]

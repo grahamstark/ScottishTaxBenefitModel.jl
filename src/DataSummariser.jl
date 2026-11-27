@@ -12,6 +12,7 @@ the model structs.
 
 using ScottishTaxBenefitModel
 using .Definitions
+using .Incomes
 using .FRSHouseholdGetter
 using .HouseholdFromFrame
 using .Intermediate
@@ -175,9 +176,9 @@ function writeback!( phhs :: DataFrame, hh :: Household )
         persrow = @view phhs[(phhs.pid .== pers.pid),:]
         @assert size( persrow)[1] == 1
         persrow = persrow[1,:]
-        for i in instances(Incomes_Type)
-            ikey = Symbol("income_", i)
-            persrow[ikey] = get(pers.income, i, 0.0 )
+        for i in instances(Income)
+            ikey = income_col(i)
+            persrow[ikey] = pers.income[i]
         end
         for i in instances(Asset_Type)
             if i != Missing_Asset_Type
@@ -221,9 +222,9 @@ function writeback!( hhs :: DataFrame, people :: DataFrame, hh :: Household )
         persrow = @view people[(people.pno .== pers.pno) .& ( people.data_year .== hh.data_year ).& ( people.hid .== hh.hid ),:]
         @assert size( persrow)[1] == 1 "didn't select single person ; $(size( persrow)[1]) !== 1 people.pid = $(pers.pid)"
         persrow = persrow[1,:]
-        for i in instances(Incomes_Type)
-            ikey = Symbol("income_", i)
-            persrow[ikey] = get(pers.income, i, 0.0 )
+        for i in instances(Income)
+            ikey = income_col(i)
+            persrow[ikey] = pers.income[i]
         end
         for i in instances(Asset_Type)
             if i != Missing_Asset_Type

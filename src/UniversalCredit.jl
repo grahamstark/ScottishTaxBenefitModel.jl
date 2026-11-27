@@ -57,7 +57,7 @@ using .LegacyMeansTestedBenefits:
     num_qualifying_for_severe_disability,
     tariff_income
 
-using .STBIncomes
+using .Incomes
 using .Definitions
 
 export 
@@ -322,7 +322,7 @@ function calc_uc_income(
     for pid in bu.adults
         inc += isum( bur.pers[pid].income, uc.other_income )
         earn += isum( bur.pers[pid].income, uc.earned_income )
-        seinc = bur.pers[pid].income[SELF_EMPLOYMENT_INCOME] 
+        seinc = bur.pers[pid].income[self_employment_income] 
         # FIXME any self employed? what about losses?          
         if bu.people[pid].employment_status == Full_time_Self_Employed 
             seinc = make_min_se( seinc, bu.people[pid].age, uc, minwage )            
@@ -447,7 +447,7 @@ function calc_universal_credit!(
         target_pid = get_spouse( bu ).pid # fail if spouse is nothing - but this must be the case
     end
     bur.uc.recipient= target_pid # save a record of who gets for e.g. CT calculation
-    bur.pers[target_pid].income[UNIVERSAL_CREDIT] = uce
+    bur.pers[target_pid].income[universal_credit] = uce
 end
 
 
@@ -464,7 +464,7 @@ function calc_uc_housing_element!(
     eligible_amount = 0.0
     if renter( hh.tenure )
         eligible_amount = household_result.housing.allowed_rent
-    elseif ! has_any( hhr.bus[1], WAGES,SELF_EMPLOYMENT_INCOME )
+    elseif ! has_any( hhr.bus[1], wages,self_employment_income )
         eligible_amount = household.other_housing_charges  # FIXME go through the list
     end
     bus = get_benefit_units(household)
@@ -485,15 +485,15 @@ function calc_uc_housing_element!(
                         exempt =  # FIXME parameterise these
                             pers.age < 21 || 
                             any_positive( pr.income,
-                                [ATTENDANCE_ALLOWANCE,
-                                PENSION_CREDIT,
-                                PERSONAL_INDEPENDENCE_PAYMENT_DAILY_LIVING,
-                                DLA_SELF_CARE,
-                                CARERS_ALLOWANCE,
-                                CARERS_ALLOWANCE_SUPPLEMENT,
-                                CHILD_DISABILITY_PAYMENT_CARE,
-                                PENSION_AGE_DISABILITY,
-                                ADP_DAILY_LIVING] )
+                                [attendance_allowance,
+                                pension_credit,
+                                pip_daily_living,
+                                dla_care,
+                                carers_allowance,
+                                carers_allowance_supplement,
+                                cdp_care,
+                                pension_age_disability_payment,
+                                adp_daily_living] )
                         if ! exempt
                             ndds += uc.ndd
                         end

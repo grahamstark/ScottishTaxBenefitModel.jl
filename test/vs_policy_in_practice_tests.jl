@@ -7,7 +7,7 @@ using Dates
 using ScottishTaxBenefitModel
 using .ModelHousehold
 using .STBParameters
-using .STBIncomes
+using .Incomes
 using .Definitions
 using .GeneralTaxComponents
 using .IncomeTaxCalculations
@@ -52,7 +52,7 @@ settings = Settings()
     head = get_head( hh )
     
     # ================= unemploy 0 rent band b ct
-    empty!( head.income )
+    fill!( head.income, 0.0 )
     unemploy!( head )
     enable!( head )
 
@@ -61,18 +61,18 @@ settings = Settings()
     
     println(  inctostr(  hres.bus[1].pers[head.pid].income ))
     
-    println(  "CTC", hres.bus[1].pers[head.pid].income[LOCAL_TAXES])
+    println(  "CTC", hres.bus[1].pers[head.pid].income[local_taxes])
     println(  to_md_table(hres.bus[1].legacy_mtbens ))
     @test compare_w_2_m(hres.bhc_net_income,391.10)
 
  
-    @test compare_w_2_m(hres.bus[1].pers[head.pid].income[NON_CONTRIB_JOBSEEKERS_ALLOWANCE], 323.70)
+    @test compare_w_2_m(hres.bus[1].pers[head.pid].income[jsa_income_based], 323.70)
 
     settings.means_tested_routing = uc_full 
     hres = do_one_calc( hh, sys21_22, settings )
     println(  inctostr(  hres.bus[1].pers[head.pid].income ))
     @test compare_w_2_m(hres.bhc_net_income, 392.24 )
-    @test compare_w_2_m(hres.bus[1].pers[head.pid].income[UNIVERSAL_CREDIT], 324.84)
+    @test compare_w_2_m(hres.bus[1].pers[head.pid].income[universal_credit], 324.84)
     # println(  inctostr(  hres.bus[1].pers[head.pid].income ))
     
     # =============== single 1,000 pm no rent
@@ -106,7 +106,7 @@ settings = Settings()
     settings.means_tested_routing = uc_full 
     hres = do_one_calc( hh, sys21_22, settings )
     println( inctostr( hres.income )) #  hres.bus[1].pers[head.pid].income ))
-    inc_m_dha = hres.bhc_net_income - hres.income[DISCRETIONARY_HOUSING_PAYMENT]
+    inc_m_dha = hres.bhc_net_income - hres.income[discretionary_housing_payment]
     # FIXME FAILS @test compare_w_2_m(inc_m_dha, 540.24)
     # println(  to_md_table(hres.bus[1].uc ))
     # println(  inctostr(  hres.bus[1].pers[head.pid].income ))
@@ -123,7 +123,7 @@ settings = Settings()
     hres = do_one_calc( hh, sys21_22, settings )
     println( inctostr( hres.income ))
     # hack for polip not having DHP
-    inc_m_dha = hres.bhc_net_income - hres.income[DISCRETIONARY_HOUSING_PAYMENT]
+    inc_m_dha = hres.bhc_net_income - hres.income[discretionary_housing_payment]
     # FIXME! SOMETHING BROKEN HERE ?? ct
     # @test compare_w_2_m( inc_m_dha, 540.24 )
 
@@ -186,7 +186,7 @@ end
         council = :S12000049 )
     
     head = get_head( hh )
-    empty!( head.income )
+    fill!( head.income, 0.0 )
     unemploy!( head )
     enable!( head )
 
@@ -256,7 +256,7 @@ end
     #
     hh.bedrooms = 1
     head = get_head( hh )
-    empty!( head.income )
+    fill!( head.income, 0.0 )
     unemploy!( head )
     enable!( head )
     
@@ -336,9 +336,9 @@ end
     enable!( head )
     unemploy!( spouse )
     enable!( spouse )
-    empty!( head.income )
+    fill!( head.income, 0.0 )
     empty!( head.assets )
-    empty!( spouse.income )
+    fill!( spouse.income, 0.0 )
     empty!( spouse.assets )
     
     bus = get_benefit_units(hh)
@@ -347,7 +347,7 @@ end
     # 40 hrs child care @4.69ph
     for pid in bu.children
         ch = bu.people[pid]
-        empty!( ch.income )
+        fill!( ch.income, 0.0 )
         empty!( ch.assets )
         ch.age = 2
         ch.hours_of_childcare = 20
@@ -476,7 +476,7 @@ end
     bu = bus[1]
     for pid in bu.children
         ch = bu.people[pid]
-        empty!( ch.income )
+        fill!( ch.income, 0.0 )
         empty!( ch.assets )
         ch.age = 2
         ch.hours_of_childcare = 0
@@ -488,9 +488,9 @@ end
     enable!( head )
     unemploy!( spouse )
     enable!( spouse )
-    empty!( head.income )
+    fill!( head.income, 0.0 )
     empty!( head.assets )
-    empty!( spouse.income )
+    fill!( spouse.income, 0.0 )
     empty!( spouse.assets )
     
     head.income[wages] = 500.0
@@ -504,7 +504,7 @@ end
     hres = do_one_calc( hh, sys21_22, settings )
     @test compare_w_2_m(hres.bhc_net_income, 2714.29, 2 )
 
-    head.income[pension_contributions_employee] = 200
+    head.income[employee_pension_contributions] = 200
     
     settings.means_tested_routing = lmt_full 
     hres = do_one_calc( hh, sys21_22, settings )
@@ -533,8 +533,8 @@ end
 
     ## MEMO INCOME TAX to check against PiP
     bures = init_benefit_unit_result( bu )
-    bures.pers[head.pid].income[WAGES] = 500
-    bures.pers[head.pid].income[PENSION_CONTRIBUTIONS_EMPLOYEE] = 200
+    bures.pers[head.pid].income[wages] = 500
+    bures.pers[head.pid].income[employee_pension_contributions] = 200
     calc_income_tax!(
         bures,
         head,
@@ -543,20 +543,20 @@ end
         )
     println( "HEAD")
     println( to_md_table( bures.pers[head.pid].it ))
-    println( bures.pers[head.pid].income[INCOME_TAX] )
+    println( bures.pers[head.pid].income[income_tax] )
     println( "SPOUSE")
     println( to_md_table( bures.pers[spouse.pid].it ))
-    println( bures.pers[spouse.pid].income[INCOME_TAX] )
+    println( bures.pers[spouse.pid].income[income_tax] )
 
     bures = init_benefit_unit_result( bu )
-    bures.pers[head.pid].income[WAGES] = 300
-    bures.pers[head.pid].income[PENSION_CONTRIBUTIONS_EMPLOYEE] = 0
+    bures.pers[head.pid].income[wages] = 300
+    bures.pers[head.pid].income[employee_pension_contributions] = 0
     calc_income_tax!(
         bures,
         head,
         spouse,
         sys21_22.it
         )
-    println( bures.pers[head.pid].income[INCOME_TAX] )
+    println( bures.pers[head.pid].income[income_tax] )
     println( to_md_table( bures.pers[head.pid].it ))
 end

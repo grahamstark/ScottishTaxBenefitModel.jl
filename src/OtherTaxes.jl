@@ -6,7 +6,7 @@ using .GeneralTaxComponents: calctaxdue
 using .ModelHousehold
 using .Results
 using .STBParameters
-using .STBIncomes 
+using .Incomes 
 export calculate_other_taxes!, calculate_wealth_tax!
 
 """
@@ -40,7 +40,7 @@ function calculate_wealth_tax!(
     wtax = calctaxdue( taxable=wealth, rates=sys.rates, thresholds=sys.thresholds )
     pres.wealth.total_payable = wtax.due 
     pres.wealth.weekly_equiv = pres.wealth.total_payable * sys.weekly_rate
-    household_result.bus[1].pers[ hd.pid ].income[OTHER_TAX] += pres.wealth.weekly_equiv
+    household_result.bus[1].pers[ hd.pid ].income[other_tax] += pres.wealth.weekly_equiv
 end
 
 """
@@ -57,13 +57,13 @@ function calculate_corporation_tax!(
         buno += 1
         for adno in bu.adults
             pers = bu.people[adno]
-            wage = get(pers.income, wages, 0.0 )
+            wage = pers.income[wages]
             if( wage > 0.0) && (pers.public_or_private == Private)
-                household_result.bus[buno].pers[adno].income[OTHER_TAX] += wage * sys.implicit_wage_tax
+                household_result.bus[buno].pers[adno].income[other_tax] += wage * sys.implicit_wage_tax
             end
-            se = get(pers.income, self_employment_income, 0.0 )
+            se = pers.income[self_employment_income]
             if se > 0.0
-                household_result.bus[buno].pers[adno].income[OTHER_TAX] += se * sys.implicit_wage_tax
+                household_result.bus[buno].pers[adno].income[other_tax] += se * sys.implicit_wage_tax
             end
         end # adults
     end # bus

@@ -10,7 +10,7 @@ using .Monitor: Progress
 using .Results: aggregate!, init_household_result
 using .Runner: do_one_run
 using .RunSettings
-using .STBIncomes
+using .Incomes
 using .STBOutput
 using .STBParameters
 using .TheEqualiser

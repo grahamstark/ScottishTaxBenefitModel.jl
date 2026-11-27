@@ -10,7 +10,7 @@ using Dates: Date, now, TimeType, Year
 using Parameters: @with_kw
 
 using ScottishTaxBenefitModel
-using .STBIncomes
+using .Incomes
 using .Definitions
 using .ModelHousehold: Person
 using .STBParameters: NationalInsuranceSys
@@ -40,7 +40,7 @@ function calc_class1_secondary( gross :: Real, pers::Person, sys :: NationalInsu
         rates[2] = 0.0
     end
     tres = calctaxdue(
-        taxable = gross, # get(pers.income,wages, 0.0)
+        taxable = gross, # pers.income[wages]
         rates = rates,
         thresholds = sys.secondary_class_1_bands )
     tres
@@ -123,7 +123,7 @@ function calculate_national_insurance!(
     # do something random for class 3
 
     # don't count employers NI here
-    pres.income[NATIONAL_INSURANCE] = 
+    pres.income[national_insurance] = 
         pres.ni.class_1_primary +
         pres.ni.class_2 +
         pres.ni.class_4

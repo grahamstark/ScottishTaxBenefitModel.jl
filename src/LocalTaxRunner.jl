@@ -16,7 +16,7 @@ using .Intermediate
 using .Weighting
 using .RunSettings
 using .STBParameters
-using .STBIncomes
+using .Incomes
 using .Results: 
     BenefitUnitResult,
     HouseholdResult,

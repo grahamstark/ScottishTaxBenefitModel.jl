@@ -5,7 +5,7 @@ using .ModelHousehold:
     get_benefit_units,
     get_head
 
-using .STBIncomes 
+using .Incomes 
 
 using .Results: 
     BenefitUnitResult,
@@ -42,23 +42,23 @@ using .ExampleHelpers
     head :: Person = get_head(sph)
     hp = head.pid
     headr :: IndividualResult = hrs.bus[1].pers[hp]
-    headr.income[INCOME_TAX] = 100.0
+    headr.income[income_tax] = 100.0
     aggregate!( sph, hrs )
-    @test hrs.income[INCOME_TAX] == 100.0
-    @test hrs.bus[1].income[INCOME_TAX] == 100.0
+    @test hrs.income[income_tax] == 100.0
+    @test hrs.bus[1].income[income_tax] == 100.0
     # check we don't ever double-count
     aggregate!( sph, hrs )
-    @test hrs.income[INCOME_TAX] == 100.0
-    @test hrs.bus[1].income[INCOME_TAX] == 100.0
-    headr.income[WAGES] = 1_000.0
+    @test hrs.income[income_tax] == 100.0
+    @test hrs.bus[1].income[income_tax] == 100.0
+    headr.income[wages] = 1_000.0
     aggregate!( sph, hrs )
-    @test hrs.income[WAGES] == 1_000.0
-    @test hrs.bus[1].income[WAGES] == 1_000.0
-    @test has_any( hrs, WAGES ) 
-    @test ! has_any( hrs, SELF_EMPLOYMENT_INCOME ) 
+    @test hrs.income[wages] == 1_000.0
+    @test hrs.bus[1].income[wages] == 1_000.0
+    @test has_any( hrs, wages ) 
+    @test ! has_any( hrs, self_employment_income ) 
 
-    @test total( hrs, WAGES ) == 1_000.0
-    @test total( hrs, SELF_EMPLOYMENT_INCOME ) == 0.0
+    @test total( hrs, wages ) == 1_000.0
+    @test total( hrs, self_employment_income ) == 0.0
     println( inctostr( hrs.income ))
 
     others = 0.2868852459+3.1912568306+30.0+9.95
@@ -77,7 +77,7 @@ using .ExampleHelpers
 
     mhrs  = init_household_result( mbhh )
     mheadr = mhrs.bus[3].pers[mhp]
-    mheadr.income[WAGES] = 500.0
+    mheadr.income[wages] = 500.0
 
     mheadr.ni.class_1_primary = 123.12
     mheadr.it.non_savings_tax = 321.21
@@ -86,24 +86,24 @@ using .ExampleHelpers
     mheadr2 = mhrs.bus[2].pers[mhp2]
     mheadr2.ni.class_1_primary = 100
     mheadr2.it.non_savings_tax = 200
-    mheadr2.income[WAGES] = 300.0
+    mheadr2.income[wages] = 300.0
 
-    t_wages = total( mhrs, WAGES )
-    mheadr.income[LOCAL_TAXES] = 100
+    t_wages = total( mhrs, wages )
+    mheadr.income[local_taxes] = 100
     aggregate!( mbhh, mhrs )
 
     @test t_wages ≈ 800 + 400 # bu 1 has 400 in data
     @test mhrs.bhc_net_income ≈ t_wages - 100
     @test mhrs.ahc_net_income ≈ t_wages - 100 - mbhh.gross_rent
 
-    @test mhrs.income[LOCAL_TAXES] == 100
-    @test mhrs.bus[1].income[LOCAL_TAXES] == 0
-    @test mhrs.bus[3].income[LOCAL_TAXES] == 100
+    @test mhrs.income[local_taxes] == 100
+    @test mhrs.bus[1].income[local_taxes] == 0
+    @test mhrs.bus[3].income[local_taxes] == 100
     
-    @test total( mhrs, LOCAL_TAXES ) == 100
-    @test has_any( mhrs, LOCAL_TAXES )
-    @test has_any( mhrs, LOCAL_TAXES, CHILD_BENEFIT )
-    @test ! has_any( mhrs, CHILD_BENEFIT,INCOME_SUPPORT )
+    @test total( mhrs, local_taxes ) == 100
+    @test has_any( mhrs, local_taxes )
+    @test has_any( mhrs, local_taxes, child_benefit )
+    @test ! has_any( mhrs, child_benefit,income_support )
   
     it, ni = aggregate_tax( mhrs.bus[2] )
     @test ni.class_1_primary == 100

@@ -69,7 +69,7 @@ using .Utils:
 
 using .ExampleHelpers
 
-using .STBIncomes
+using .Incomes
 
 
 using .LegalAidCalculations: calc_legal_aid!

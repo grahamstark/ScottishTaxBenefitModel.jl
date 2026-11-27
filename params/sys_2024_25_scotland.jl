@@ -71,12 +71,12 @@ function load_sys_2024_25_scotland!( sys :: TaxBenefitSystem{T} ) where T
     # FIXME rest of Scottish Benefits somehow
     #
     # Renames to Scottish benefits.
-    sys.nmt_bens.carers.slot = CARERS_SUPPORT_PAYMENT
-    sys.nmt_bens.dla.care_slot = CHILD_DISABILITY_PAYMENT_CARE
-    sys.nmt_bens.dla.mob_slot = CHILD_DISABILITY_PAYMENT_MOBILITY
-    sys.nmt_bens.pip.care_slot = ADP_DAILY_LIVING
-    sys.nmt_bens.pip.mob_slot = ADP_MOBILITY
-    sys.nmt_bens.attendance_allowance.slot = PENSION_AGE_DISABILITY
+    sys.nmt_bens.carers.slot = carer_support_payment
+    sys.nmt_bens.dla.care_slot = cdp_care
+    sys.nmt_bens.dla.mob_slot = cdp_mobility
+    sys.nmt_bens.pip.care_slot = adp_daily_living
+    sys.nmt_bens.pip.mob_slot = adp_mobility
+    sys.nmt_bens.attendance_allowance.slot = pension_age_disability_payment
 
 end
 

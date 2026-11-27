@@ -13,6 +13,7 @@ using ScottishTaxBenefitModel
 using .RunSettings
 using .ModelHousehold 
 using .Definitions
+using .Incomes
 using .Utils
 using .Weighting
 
@@ -288,8 +289,8 @@ function update_local_incomes!( hh :: Household, settings::Settings )
     end
     for (pid,pers) in hh.people
         if is_working(pers.employment_status)
-            wage = get( pers.income, wages, 0.0 )
-            se = get( pers.income, self_employment_income, 0.0 )
+            wage = pers.income[wages]
+            se = pers.income[self_employment_income]
             ft = pers.employment_status in [Full_time_Employee,
                 Full_time_Self_Employed]
             k = make_wage_key(; sex = pers.sex, is_ft=ft )

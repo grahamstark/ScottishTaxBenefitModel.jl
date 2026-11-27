@@ -14,6 +14,7 @@ using CSV,
 using ScottishTaxBenefitModel
 # FIXME explicit imports
 using .Definitions,
+    .Incomes,
     .FRSHouseholdGetter,
     .LegalAidData,
     .ModelHousehold,

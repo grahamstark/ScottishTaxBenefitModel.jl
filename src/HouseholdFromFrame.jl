@@ -13,6 +13,7 @@ using CSV
 
 using ScottishTaxBenefitModel
 using .Definitions
+using .Incomes
 using .ModelHousehold
 using .TimeSeriesUtils
 using .HistoricBenefits: 
@@ -126,13 +127,13 @@ function create_regression_dataframe(
         fm.disability_socially )
     fm.adls_bad=fm.adls_are_reduced.==1
     fm.adls_mid=fm.adls_are_reduced.==2
-    fm.rec_dla = ( fm.income_dlamobility.>0.0) .| ( fm.income_dlaself_care .>0.0 )
-    fm.rec_dla_care = ( fm.income_dlaself_care .>0.0 )
-    fm.rec_dla_mob = ( fm.income_dlamobility.>0.0 )
-    fm.rec_pip = ( fm.income_personal_independence_payment_mobility.>0.0) .| ( fm.income_personal_independence_payment_daily_living .>0.0 )
-    fm.rec_pip_care = ( fm.income_personal_independence_payment_daily_living .>0.0 )
-    fm.rec_pip_mob = ( fm.income_personal_independence_payment_mobility.>0.0)
-    fm.rec_esa = ( fm.income_employment_and_support_allowance.>0.0)
+    fm.rec_dla = ( fm.income_dla_mobility.>0.0) .| ( fm.income_dla_care .>0.0 )
+    fm.rec_dla_care = ( fm.income_dla_care .>0.0 )
+    fm.rec_dla_mob = ( fm.income_dla_mobility.>0.0 )
+    fm.rec_pip = ( fm.income_pip_mobility.>0.0) .| ( fm.income_pip_daily_living .>0.0 )
+    fm.rec_pip_care = ( fm.income_pip_daily_living .>0.0 )
+    fm.rec_pip_mob = ( fm.income_pip_mobility.>0.0)
+    fm.rec_esa = ( fm.income_esa_contributory .> 0.0 ) .| ( fm.income_esa_income_related .> 0.0 )
     fm.rec_aa = ( fm.income_attendance_allowance.>0.0)
     fm.rec_carers = ( fm.income_carers_allowance.>0.0)
     fm.rec_aa = ( fm.income_attendance_allowance.>0.0)
@@ -305,13 +306,9 @@ function map_person(
     hh           :: Household, 
     model_person :: DataFrameRow, 
     settings     :: Settings  )
-    income = Dict{Incomes_Type,Float64}()
-
-    for i in instances(Incomes_Type)
-        ikey = make_sym_for_frame("income", i)
-        if model_person[ikey] != 0.0
-            income[i] = model_person[ikey]
-        end
+    income = make_a( Float64 )
+    for i in instances( Income )
+        income[i] = model_person[income_col( i )]
     end
     #
     # override wages and se
@@ -356,7 +353,7 @@ function map_person(
 
     #= ??? not needed ???
     bereavement_type = missing 
-    if not_zero_or_missing( model_person.income_bereavement_allowance_or_widowed_parents_allowance_or_bereavement ) ||
+    if not_zero_or_missing( model_person.income_bereavement_support_payment ) ||
        not_zero_or_missing( model_person.income_widows_payment )
         if interview_date( hh ) < FY_2017        
             bereavement_type = 2 # widowed parents allow    
@@ -385,7 +382,7 @@ function map_person(
         end
     end
 
-    benefit_ratios = Incomes_Dict{Float64}()
+    benefit_ratios = make_a( Float64 )
     
     pers = Person{Float64}(
         model_person.hid,

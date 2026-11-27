@@ -4,17 +4,14 @@ using ScottishTaxBenefitModel
 using .Definitions
 using .ModelHousehold
 using .Results
-using .STBIncomes
+using .Incomes
 using .STBParameters
 
 export adjusthh, apply_minimum_wage, apply_minumum_wage!
 
-function mult_income!( incomes :: Incomes_Dict, mults :: Incomes_Dict)
-    k1 = keys(incomes)
-    k2 = keys(mults)
-    kt = intersect(k1,k2)
-    for k in kt
-        incomes[k] *= mults[k]
+function mult_income!( incomes :: IncomesArray, mults :: AbstractDict )
+    for (k,m) in mults
+        incomes[k] *= m
     end
 end
 
@@ -62,7 +59,7 @@ function apply_minimum_wage(
     # see the note - there are 120-odd cases of both wage and se in Scottish subset
     # we ignore 
     # wage = 0.0
-    wage = get( pers.income, Definitions.wages, 0.0 )
+    wage = pers.income[wages]
     minwage = get_minimum_wage( mwsys, pers.age )
         
     hours = if pers.usual_hours_worked > 0
@@ -83,7 +80,7 @@ function apply_minimum_wage(
         wage/10.0 # hack 10 per hour
     end
     if(wage > 0) && (hours > 0)
-        se = get( pers.income, Definitions.self_employment_income, 0.0 )
+        se = pers.income[self_employment_income]
         # println( "pid $(pers.pid) in minwage wage on entry = $wage hours $hours")     
         if se > wage # main source is SE - don't apply
             return wage
@@ -114,7 +111,7 @@ function apply_minumum_wage!(
     nbus = size( bus )[1]
     for buno in 1:nbus
         for pid in bus[buno].adults
-            hhres.bus[buno].pers[pid].income[WAGES] = 
+            hhres.bus[buno].pers[pid].income[wages] = 
                 apply_minimum_wage( hh.people[pid], mwsys )
         end
     end

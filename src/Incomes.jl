@@ -516,7 +516,7 @@ const HBAI_DEDUCTIONS = union(TAXES, IncomeSet([
 # Model API: what the calculations use (replaces STBIncomes).
 # =============================================================================
 
-export IncomesArray, make_a, INC_ARRAY_SIZE, IncludedItems, NET_COST,
+export IncomesArray, make_a, COPIED_FROM_DATA, INC_ARRAY_SIZE, IncludedItems, NET_COST,
     isum, any_positive, iname, inctostr, isettostr, non_zeros
 
 """
@@ -587,6 +587,33 @@ isettostr( iset ) :: String = join( ( iname(i) * "\n" for i in iset ))
 # Translated mechanically from STBIncomes (old name => new via
 # ~/julia/claude/incomes-crosswalk.csv), comments and FIXMEs kept, so the
 # memberships are the old ones; see test/income_enum_tests.jl.
+
+"""
+Incomes copied from the data into the results before any calculation
+(`Results.map_incomes`); everything else starts at zero and is calculated.
+Exactly the members the old map_incomes copied. Members new to the model's
+enum (job_start_payment, school_clothing_grant, child_winter_heating_payment,
+troubles_disablement_payment, cost_of_living_payment, local_welfare_assistance,
+self_employment_losses, ...) are deliberately not here yet, so results match
+the old model. REVIEW: pass some of them through?
+"""
+const COPIED_FROM_DATA = IncomeSet([
+    wages, self_employment_income, odd_jobs, private_pensions, national_savings,
+    bank_interest, dividends, isa_income, property_income, royalties,
+    bond_and_gilt_interest, other_investment_income, other_income,
+    maintenance_received, private_sickness_scheme, accident_insurance,
+    hospital_savings_scheme, unemployment_insurance, permanent_health_insurance,
+    other_sickness_insurance, critical_illness_cover, trade_union_sick_and_strike_pay,
+    # deductions
+    health_insurance_premiums, maintenance_paid, trade_union_subscriptions,
+    friendly_society_subscriptions, work_expenses, avcs, other_deductions,
+    loan_repayments, employee_pension_contributions, employer_pension_contributions,
+    benefit_loan_repayments, student_loan_repayments,
+    # benefits the model doesn't calculate
+    other_benefits, student_grants, student_loans, free_school_meals,
+    armed_forces_compensation_scheme, war_widows_pension, severe_disability_allowance,
+    attendance_allowance, foster_care_payments, maternity_grant, funeral_payment,
+    other_state_benefits, friendly_society_benefits, training_allowances ])
 
 const NET_COST = IncludedItems(
     BENEFITS, [income_tax, national_insurance, local_taxes, other_tax] )

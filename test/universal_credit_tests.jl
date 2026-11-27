@@ -64,7 +64,7 @@ using .Utils:
 
 using .Definitions
 
-using .STBIncomes
+using .Incomes
 using .ExampleHelpers
 using .RunSettings
 
@@ -114,7 +114,7 @@ settings = Settings()
             for buno in eachindex(res.bus) 
                 head = get_head( bus[buno] )
                 println( res.bus[buno].uc )
-                println( "UC Entitlement for $hht bu $buno earn $income = $(res.bus[buno].pers[head.pid].income[UNIVERSAL_CREDIT])" )
+                println( "UC Entitlement for $hht bu $buno earn $income = $(res.bus[buno].pers[head.pid].income[universal_credit])" )
             end
         end
     end
@@ -226,8 +226,8 @@ end
     empty!(g.assets)
     empty!(j.assets)
     g.assets[A_Savings_investments_etc] = 5_000.0
-    hres.bus[1].pers[j.pid].income[CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE] = 483.81
-    hres.bus[1].pers[g.pid].income[WAGES] = 1_200.0
+    hres.bus[1].pers[j.pid].income[esa_contributory] = 483.81
+    hres.bus[1].pers[g.pid].income[wages] = 1_200.0
     calc_universal_credit!(
         hres,
         g_and_j, 
@@ -240,7 +240,7 @@ end
         sys.minwage
     )
     println( hres.bus[1].uc )    
-    @test hres.bus[1].pers[g.pid].income[UNIVERSAL_CREDIT] ≈ 375.51
+    @test hres.bus[1].pers[g.pid].income[universal_credit] ≈ 375.51
 end
 
 @testset "16-17yo adult tests; cpag ch3 sec2" begin
@@ -426,10 +426,10 @@ end
     spouse = get_spouse( cpl )
     spouse.age = 30
     empty!(head.assets)
-    empty!(head.income)
+    fill!( head.income, 0.0 )
     head.over_20_k_saving = false
     empty!(spouse.assets)
-    empty!(spouse.income)
+    fill!( spouse.income, 0.0 )
     spouse.over_20_k_saving = false
     bus = get_benefit_units( cpl )
     hres = init_household_result( cpl )
@@ -458,8 +458,8 @@ end
     head.income[self_employment_income] = 300
     head.employment_status = Full_time_Self_Employed 
     hres = init_household_result( cpl )
-    @test hres.bus[1].pers[head.pid].income[SELF_EMPLOYMENT_INCOME] == 300
-    hres.bus[1].pers[head.pid].income[INCOME_TAX] = 103.80
+    @test hres.bus[1].pers[head.pid].income[self_employment_income] == 300
+    hres.bus[1].pers[head.pid].income[income_tax] = 103.80
     minse = make_min_se( 
         head.income[self_employment_income],
         head.age,
@@ -549,7 +549,7 @@ run_full_tests = IS_LOCAL # && false
                 # income tax, with some nonsense for
                 # what remains of joint taxation..
                 head = get_head( bus[buno] )
-                uc = hres.bus[buno].pers[head.pid].income[UNIVERSAL_CREDIT]
+                uc = hres.bus[buno].pers[head.pid].income[universal_credit]
                 if uc > 0
                     positive_uc += hh.weight
                     total_uc += hh.weight*WEEKS_PER_YEAR*uc                            

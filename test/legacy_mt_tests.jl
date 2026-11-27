@@ -39,7 +39,7 @@ using .LocalLevelCalculations:
     apply_rent_restrictions, 
     calc_council_tax
 
-using .STBIncomes
+using .Incomes
 
 using .Intermediate: 
     MTIntermediate, 
@@ -215,13 +215,13 @@ end
         sys.age_limits,
         sys.child_limits,
         1 )
-    empty!(mia.income)
+    fill!( mia.income, 0.0 )
     mia.income[wages] = 136.0
     mia.usual_hours_worked = 17
-    empty!(evan.income)
+    fill!( evan.income, 0.0 )
     ep = evan.pid
     emr = init_benefit_unit_result(  e_and_m )
-    emr.pers[ep].income[NON_CONTRIB_EMPLOYMENT_AND_SUPPORT_ALLOWANCE] = 1.0
+    emr.pers[ep].income[esa_income_related] = 1.0
     inc = calc_incomes(
         hb,
         e_and_m,
@@ -608,7 +608,7 @@ end
     spers = get_benefit_units(get_example(single_hh))[1]
     head = get_head( spers ) # the only person, obvs..
     head.age = 30
-    empty!(head.income)
+    fill!( head.income, 0.0 )
     bur = init_benefit_unit_result(  spers )
     wage = [600.0,400,200,0]
     ndds = [100.65, 91.70, 35.85, 15.60]
@@ -617,7 +617,7 @@ end
     println( "FT Employed")
     println( head )
     for i in 1:nt
-        bur.pers[head.pid].income[WAGES] = wage[i]
+        bur.pers[head.pid].income[wages] = wage[i]
         intermed = make_intermediate( 
             DEFAULT_NUM_TYPE,
             settings,
@@ -667,12 +667,12 @@ end
     disable_slightly!( head )
     # head.income        
     bur = init_benefit_unit_result( spers )
-    bur.pers[head.pid].income[ATTENDANCE_ALLOWANCE] = 100.0
+    bur.pers[head.pid].income[attendance_allowance] = 100.0
     println(bur.pers[head.pid].income)
     println( "Disabled")
     for i in 1:nt
         # head.income[wages] = wage[i]
-        bur.pers[head.pid].income[WAGES] = wage[i]
+        bur.pers[head.pid].income[wages] = wage[i]
         intermed = make_intermediate( 
             DEFAULT_NUM_TYPE,
             settings,
@@ -693,14 +693,14 @@ end
         ndd = calc_NDDs( spers, bur, intermed, incomes, sys.lmt.hb )
         @test ndd ≈ 0.0
     end # loop ro
-    empty!(head.income)
+    fill!( head.income, 0.0 )
     enable!( head )
     blind!( head )
     bur = init_benefit_unit_result(  spers )
     println( "Blind")
     for i in 1:nt
         # head.income[wages] = wage[i]
-        bur.pers[head.pid].income[WAGES] = wage[i]
+        bur.pers[head.pid].income[wages] = wage[i]
         intermed = make_intermediate( 
             DEFAULT_NUM_TYPE,
             settings,
@@ -726,7 +726,7 @@ end
     spouse = get_spouse( cpl )
     head = get_head( cpl )
     employ!( spouse )
-    empty!( head.income )
+    fill!( head.income, 0.0 )
     unemploy!( head )
     bur = init_benefit_unit_result(  spers )
     bur = init_benefit_unit_result(  cpl )
@@ -734,7 +734,7 @@ end
     println( spouse )
     for i in 1:nt
         # spouse.income[wages] = wage[i]
-        bur.pers[spouse.pid].income[WAGES] = wage[i]
+        bur.pers[spouse.pid].income[wages] = wage[i]
         intermed = make_intermediate( 
             DEFAULT_NUM_TYPE,
             settings,
@@ -759,8 +759,8 @@ end
     for i in 1:nt
         # spouse.income[wages] = wage[i] / 3.0
         # head.income[wages] = wage[i] * 2 / 3.0
-        bur.pers[spouse.pid].income[WAGES] = wage[i] / 3.0
-        bur.pers[head.pid].income[WAGES] = wage[i]* 2 / 3.0
+        bur.pers[spouse.pid].income[wages] = wage[i] / 3.0
+        bur.pers[head.pid].income[wages] = wage[i]* 2 / 3.0
         intermed = make_intermediate( 
             DEFAULT_NUM_TYPE,
             settings,
@@ -791,7 +791,7 @@ end
     println( head )
     for i in 1:nt
         # head.income[wages] = wage[i]
-        bur.pers[head.pid].income[WAGES] = wage[i]
+        bur.pers[head.pid].income[wages] = wage[i]
         intermed = make_intermediate( 
             DEFAULT_NUM_TYPE,
             settings,
@@ -821,7 +821,7 @@ end
     singbu = get_benefit_units(sing)[1]
     head = get_head( singbu )
     head.age = 25
-    empty!( head.income )
+    fill!( head.income, 0.0 )
     intermed = make_intermediate( 
         DEFAULT_NUM_TYPE,
         settings,
@@ -1063,7 +1063,7 @@ end
         @test length(premset)==0 
     end
     disable_slightly!( head )
-    bures.pers[head.pid].income[PERSONAL_INDEPENDENCE_PAYMENT_DAILY_LIVING] = 
+    bures.pers[head.pid].income[pip_daily_living] = 
         sys.nmt_bens.pip.dl_standard
     intermed = make_intermediate( 
         DEFAULT_NUM_TYPE,
@@ -1137,8 +1137,8 @@ end
     jbu = get_benefit_units(joplings)[1]
     spouse = get_spouse( jbu )
     head = get_head( jbu )
-    empty!( spouse.income )
-    empty!( head.income )
+    fill!( spouse.income, 0.0 )
+    fill!( head.income, 0.0 )
     employ!( spouse )
     unemploy!( head )
 
@@ -1170,7 +1170,7 @@ end
     println( "MTBens for Joblings:\n$(hhres.bus[1].legacy_mtbens)\n" )
     println( "housing $(hhres.housing)")
     println( "Incomes $(hhres.bus[1].legacy_mtbens.hb_incomes)\n")
-    @test hhres.bus[1].pers[head.pid].income[HOUSING_BENEFIT] ≈ 22.50
+    @test hhres.bus[1].pers[head.pid].income[housing_benefit] ≈ 22.50
     
     mr_h = get_example(single_hh)
     mr_h.net_financial_wealth = 0.0 # override whatever is matched from WAS
@@ -1179,7 +1179,7 @@ end
     println( "mr h:: initial: head.pip_daily_living_type $(head.pip_daily_living_type)" )
     head.dla_self_care_type = missing_lmh # turn off the dla in the spreadsheet
     retire!( head )
-    empty!( head.income )
+    fill!( head.income, 0.0 )
     head.age = 67
     head.income[private_pensions]=60.0
     head.income[state_pension]=127.75
@@ -1202,7 +1202,7 @@ end
         sys.hours_limits,
         sys.age_limits )    
         
-    hhres.bus[1].pers[head.pid].income[STATE_PENSION] = 127.75 # override calculated pension to march cpag example
+    hhres.bus[1].pers[head.pid].income[state_pension] = 127.75 # override calculated pension to march cpag example
    
     hhres.housing = apply_rent_restrictions( mr_h, intermed.hhint, sys.hr )
     calculateHB_CTR!( 
@@ -1226,8 +1226,8 @@ end
     # "premia should be 0; got $(hhres.bus[1].legacy_mtbens.premia)"
     @test hhres.bus[1].legacy_mtbens.hb_allowances == 181.00
     println( "head age $(head.age)")
-    println( "hhres.bus[1].pers[head.pid].income[HOUSING_BENEFIT]=$(hhres.bus[1].pers[head.pid].income[HOUSING_BENEFIT])")
-    @test to_nearest_p( hhres.bus[1].pers[head.pid].income[HOUSING_BENEFIT], 84.11 )
+    println( "hhres.bus[1].pers[head.pid].income[housing_benefit]=$(hhres.bus[1].pers[head.pid].income[housing_benefit])")
+    @test to_nearest_p( hhres.bus[1].pers[head.pid].income[housing_benefit], 84.11 )
 
     ## FIXME MORE TESTS NEEDED HERE: passporting NDDS
     # PENSION CREDIT 
@@ -1419,8 +1419,8 @@ end
     hhres = init_household_result( bhh )        
     bres = hhres.bus[1].pers[bpid]
     bres.income .= 0.0
-    bres.income[STATE_PENSION] = 129.20
-    bres.income[ATTENDANCE_ALLOWANCE] = sys.nmt_bens.attendance_allowance.higher
+    bres.income[state_pension] = 129.20
+    bres.income[attendance_allowance] = sys.nmt_bens.attendance_allowance.higher
 
     intermed = make_intermediate( 
         DEFAULT_NUM_TYPE,
@@ -1451,7 +1451,7 @@ end
     
     @test lmt.mig ≈ 233.10
     @test lmt.pc_premia ≈ 65.85
-    @test hhres.bus[1].pers[bpid].income[PENSION_CREDIT] ≈ 103.90
+    @test hhres.bus[1].pers[bpid].income[pension_credit] ≈ 103.90
     @test lmt.hb_passported
     @test lmt.ctr_passported
 
@@ -1480,14 +1480,14 @@ end
     dres = hhres.bus[2].pers[daught.pid]
 
     mres.income .= 0
-    mres.income[STATE_PENSION] = 77.45
+    mres.income[state_pension] = 77.45
 
     gres.income .= 0
-    gres.income[STATE_PENSION] = 129.20
-    gres.income[PRIVATE_PENSIONS] = 90
+    gres.income[state_pension] = 129.20
+    gres.income[private_pensions] = 90
     
     dres.income .= 0
-    dres.income[NON_CONTRIB_JOBSEEKERS_ALLOWANCE] = 100.0 # anything ..
+    dres.income[jsa_income_based] = 100.0 # anything ..
     intermed = make_intermediate( 
         DEFAULT_NUM_TYPE,
         settings,
@@ -1509,13 +1509,13 @@ end
     lmt = hhres.bus[1].legacy_mtbens
     @test lmt.mig ≈ 255.25
     @test lmt.pc_premia ≈ 0
-    @test hhres.bus[1].pers[maria.pid].income[PENSION_CREDIT] ≈ 0
+    @test hhres.bus[1].pers[maria.pid].income[pension_credit] ≈ 0
     @test ! lmt.hb_passported
     @test ! lmt.ctr_passported
     @test lmt.pc_incomes.tariff_income ≈ 3
     @test lmt.pc_incomes.total_income ≈ 299.65
     
-    # SAVINGS_CREDIT
+    # savings_credit
 
     # from CPAG 2011/12 updated by me.
 
@@ -1539,10 +1539,10 @@ end
     
     hhres = init_household_result( t_and_j )  
     jres = hhres.bus[1].pers[june.pid]
-    jres.income[PRIVATE_PENSIONS] = 30.0
+    jres.income[private_pensions] = 30.0
     tres = hhres.bus[1].pers[terry.pid]
     tres.income .= 0
-    tres.income[STATE_PENSION] = 193.35
+    tres.income[state_pension] = 193.35
     calc_legacy_means_tested_benefits!(
         hhres,
         t_and_j,
@@ -1558,11 +1558,11 @@ end
     @test lmt.can_apply_for.sc
     @test lmt.mig ≈ 255.25
     @test lmt.pc_premia ≈ 0
-    @test hhres.bus[1].pers[june.pid].income[SAVINGS_CREDIT] ≈ 0 # below cpl threshold 244.12 15.35 
+    @test hhres.bus[1].pers[june.pid].income[savings_credit] ≈ 0 # below cpl threshold 244.12 15.35 
     @test lmt.hb_passported
     @test lmt.ctr_passported
     @test lmt.sc_incomes.total_income ≈ 0 # not calculated 193.35+30
-    jres.income[PRIVATE_PENSIONS] = 60
+    jres.income[private_pensions] = 60
     calc_legacy_means_tested_benefits!(
         hhres,
         t_and_j,
@@ -1574,8 +1574,8 @@ end
         sys.hr,
         routes )
     lmt = hhres.bus[1].legacy_mtbens
-    @test eq_nearest_p(hhres.bus[1].pers[june.pid].income[SAVINGS_CREDIT], 14.21 )
-    jres.income[PRIVATE_PENSIONS] = 100
+    @test eq_nearest_p(hhres.bus[1].pers[june.pid].income[savings_credit], 14.21 )
+    jres.income[private_pensions] = 100
     calc_legacy_means_tested_benefits!(
         hhres,
         t_and_j,
@@ -1587,7 +1587,7 @@ end
         sys.hr,
         routes )
     lmt = hhres.bus[1].legacy_mtbens
-    @test eq_nearest_p(hhres.bus[1].pers[june.pid].income[SAVINGS_CREDIT], 0.11 )
+    @test eq_nearest_p(hhres.bus[1].pers[june.pid].income[savings_credit], 0.11 )
 end
 
 
@@ -1621,7 +1621,7 @@ end
     bus = get_benefit_units( tracyh )
     bures = init_benefit_unit_result( Float64, bus[1])
     bures.pers[tracy.pid].income .= 0.0
-    bures.pers[tracy.pid].income[WAGES] = 20*8
+    bures.pers[tracy.pid].income[wages] = 20*8
 
     #
     # needed since we use IT calculated incomes
@@ -1657,7 +1657,7 @@ end
         sys.lmt.working_tax_credit.lone_parent + 
         bures.legacy_mtbens.cost_of_childcare
     targetwtc -= sys.lmt.working_tax_credit.taper*max( 0.0,
-        bures.pers[tracy.pid].income[WAGES] - sys.lmt.working_tax_credit.threshold )
+        bures.pers[tracy.pid].income[wages] - sys.lmt.working_tax_credit.threshold )
 
     @test bures.legacy_mtbens.cost_of_childcare ≈ 7280.0/52
     println( bures.legacy_mtbens.can_apply_for )
@@ -1665,16 +1665,16 @@ end
     println( to_md_table(bures))
     println( inctostr( bures.pers[tracy.pid].income ))
     targetctc = 2*(sys.lmt.child_tax_credit.child)
-    @test bures.pers[tracy.pid].income[CHILD_TAX_CREDIT] ≈ targetctc
+    @test bures.pers[tracy.pid].income[child_tax_credit] ≈ targetctc
     targetwtc = sys.lmt.working_tax_credit.basic +
         sys.lmt.working_tax_credit.lone_parent + 
         bures.legacy_mtbens.cost_of_childcare
     targetwtc -= sys.lmt.working_tax_credit.taper*max( 0.0,
-        bures.pers[tracy.pid].income[WAGES] - sys.lmt.working_tax_credit.threshold )
-    @test bures.pers[tracy.pid].income[WORKING_TAX_CREDIT] ≈ targetwtc
+        bures.pers[tracy.pid].income[wages] - sys.lmt.working_tax_credit.threshold )
+    @test bures.pers[tracy.pid].income[working_tax_credit] ≈ targetwtc
 
     bures.pers[tracy.pid].income .= 0.0
-    bures.pers[tracy.pid].income[WAGES] = 20*10
+    bures.pers[tracy.pid].income[wages] = 20*10
 
     #
     # needed since we use IT calculated incomes
@@ -1710,7 +1710,7 @@ end
         sys.lmt.working_tax_credit.lone_parent + 
         bures.legacy_mtbens.cost_of_childcare
     targetwtc -= sys.lmt.working_tax_credit.taper*max( 0.0,
-        bures.pers[tracy.pid].income[WAGES] - sys.lmt.working_tax_credit.threshold )
+        bures.pers[tracy.pid].income[wages] - sys.lmt.working_tax_credit.threshold )
 
     @test bures.legacy_mtbens.cost_of_childcare ≈ 7280.0/52
     println( bures.legacy_mtbens.can_apply_for )
@@ -1718,13 +1718,13 @@ end
     println( to_md_table(bures))
     println( inctostr( bures.pers[tracy.pid].income ))
     targetctc = 2*(sys.lmt.child_tax_credit.child)
-    @test bures.pers[tracy.pid].income[CHILD_TAX_CREDIT] ≈ targetctc
+    @test bures.pers[tracy.pid].income[child_tax_credit] ≈ targetctc
     targetwtc = sys.lmt.working_tax_credit.basic +
         sys.lmt.working_tax_credit.lone_parent + 
         bures.legacy_mtbens.cost_of_childcare
     targetwtc -= sys.lmt.working_tax_credit.taper*max( 0.0,
-        bures.pers[tracy.pid].income[WAGES] - sys.lmt.working_tax_credit.threshold )
-    @test bures.pers[tracy.pid].income[WORKING_TAX_CREDIT] ≈ targetwtc
+        bures.pers[tracy.pid].income[wages] - sys.lmt.working_tax_credit.threshold )
+    @test bures.pers[tracy.pid].income[working_tax_credit] ≈ targetwtc
 
 
 
@@ -1753,8 +1753,8 @@ end
         sys.hours_limits,
         sys.nmt_bens,
         tracyh )
-    @test bures.pers[tracy.pid].income[CHILD_TAX_CREDIT] ≈ targetctc
-    @test bures.pers[tracy.pid].income[WORKING_TAX_CREDIT] ≈ 0
+    @test bures.pers[tracy.pid].income[child_tax_credit] ≈ targetctc
+    @test bures.pers[tracy.pid].income[working_tax_credit] ≈ 0
     println( inctostr( bures.pers[tracy.pid].income ))
     println( ModelHousehold.to_string( tracyh ))
 
@@ -1767,7 +1767,7 @@ end
         nothing,
         sys.it )
     
-    hhres.bus[1].pers[tracy.pid].income[LOCAL_TAXES] = 
+    hhres.bus[1].pers[tracy.pid].income[local_taxes] = 
         calc_council_tax( tracyh, intermed.hhint, sys.loctax.ct )
     
     calc_legacy_means_tested_benefits!(
@@ -1783,8 +1783,8 @@ end
     )
     println( Results.to_string(hhres))
     println( inctostr( hhres.bus[1].pers[tracy.pid].income ))
-    @test hhres.bus[1].pers[tracy.pid].income[CHILD_TAX_CREDIT] ≈ targetctc
-    @test hhres.bus[1].pers[tracy.pid].income[WORKING_TAX_CREDIT] ≈ 0
+    @test hhres.bus[1].pers[tracy.pid].income[child_tax_credit] ≈ targetctc
+    @test hhres.bus[1].pers[tracy.pid].income[working_tax_credit] ≈ 0
  
 end
 
@@ -1811,10 +1811,10 @@ end
         sys.child_limits )   
     hhres = init_household_result( seem_and_saul )  
     semres = hhres.bus[1].pers[seema.pid]
-    semres.income[WAGES] = 1274/WPM
-    semres.income[LOCAL_TAXES] = 23.58
+    semres.income[wages] = 1274/WPM
+    semres.income[local_taxes] = 23.58
     saulres = hhres.bus[1].pers[saul.pid]
-    saulres.income[STATE_PENSION] = 193.35
+    saulres.income[state_pension] = 193.35
     np = add_child!( seem_and_saul, 8, Female )
     =#
 

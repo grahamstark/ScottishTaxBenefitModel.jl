@@ -34,7 +34,7 @@ using .GeneralTaxComponents:
 using .Utils: 
     get_if_set
 
-using .STBIncomes
+using .Incomes
 
 using .Results: 
     BenefitUnitResult,
@@ -110,9 +110,9 @@ function calculate_pension_taxation!(
     pres.it.non_savings_thresholds = copy( sys.non_savings_thresholds )
     # fixme check avs here
     # FIXME not right?
-    avc = pres.income[AVCS]
-    pen = pres.income[PENSION_CONTRIBUTIONS_EMPLOYEE] +
-        pres.income[PENSION_CONTRIBUTIONS_EMPLOYER]
+    avc = pres.income[avcs]
+    pen = pres.income[employee_pension_contributions] +
+        pres.income[employer_pension_contributions]
     eligible_contribs = avc + pen
     if eligible_contribs <= 0.0
         return
@@ -398,7 +398,7 @@ function calc_income_tax!(
     end
     
     # total_tax -= pres.it.pension_relief_at_source 
-    pres.income[INCOME_TAX] = nst + st + dt + pt
+    pres.income[income_tax] = nst + st + dt + pt
     
     pres.it.taxable_income = taxable_income
     pres.it.allowance = allowance
@@ -502,14 +502,14 @@ function calc_income_tax!(
             # married before, so:
             if hdres.it.adjusted_net_income > spres.it.adjusted_net_income
                 hdres.it.mca = calculate_mca( head, hdres.it, sys )
-                hdres.income[INCOME_TAX] = max( 0.0, hdres.income[INCOME_TAX]- hdres.it.mca )
+                hdres.income[income_tax] = max( 0.0, hdres.income[income_tax]- hdres.it.mca )
                 # FIXME not quite right - trickle down to savings/divs
                 if hdres.it.mca > 0
                     hdres.it.non_savings_tax = max( 0.0, hdres.it.non_savings_tax - hdres.it.mca )
                 end
             else
                 spres.it.mca = calculate_mca( spouse, spres.it, sys )
-                spres.income[INCOME_TAX] = max( 0.0, spres.income[INCOME_TAX] - spres.it.mca )
+                spres.income[income_tax] = max( 0.0, spres.income[income_tax] - spres.it.mca )
                 if spres.it.mca > 0
                     spres.it.non_savings_tax = max( 0.0, spres.it.non_savings_tax - spres.it.mca )
                 end
@@ -526,27 +526,27 @@ function calc_income_tax!(
                 spres.it.transferred_allowance = transferable_allow
             end
         end
-        if spres.income[INCOME_TAX] < 0.0 
+        if spres.income[income_tax] < 0.0 
             # println( spouse.income )
             # println( spres.it )
             # println( spres.income )
             @assert false "income tax can't be negative; spouse; pid=$(spouse.pid)"
         end
-        if spres.it.non_savings_tax > spres.income[INCOME_TAX]
+        if spres.it.non_savings_tax > spres.income[income_tax]
             # println( spouse.income )
             # println( spres.it )
             # println( spres.income )
             @assert false "non savings part can't be greater than total income tax; spouse ; pid=$(spouse.pid)"
         end
     end
-    if hdres.income[INCOME_TAX] < 0.0 
+    if hdres.income[income_tax] < 0.0 
         # println( head.income )
         # println( hdres.it )
         # println( hdres.income )
     
         @assert false "income tax can't be negative; head; pid=$(head.pid)"
     end
-    if hdres.it.non_savings_tax > hdres.income[INCOME_TAX]
+    if hdres.it.non_savings_tax > hdres.income[income_tax]
         # println( head.income )
         # println( hdres.it )
         # println( hdres.income )

@@ -12,10 +12,10 @@ using .Definitions
     head = get_head( cpl )
 
     @test head.employment_status == Full_time_Employee
-    @test get(head.income,pension_contributions_employer,0.0) == 0.0
+    @test head.income[employer_pension_contributions] == 0.0
     head.income[wages] = 1_000;
     impute_employer_pension!( head )    
-    @test head.income[wages]*0.3 > head.income[pension_contributions_employer]
+    @test head.income[wages]*0.3 > head.income[employer_pension_contributions]
     
 
 end

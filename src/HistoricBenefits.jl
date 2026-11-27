@@ -12,6 +12,7 @@ module HistoricBenefits
 using CSV, DataFrames, Dates, Artifacts, LazyArtifacts
 using ScottishTaxBenefitModel
 using .Definitions 
+using .Incomes
 using .ModelHousehold: Person
 using .Utils: nearesti, nearest, qualified_artifact
 using .Randoms: testp
@@ -20,7 +21,7 @@ export benefit_ratio, HISTORIC_BENEFITS, RATIO_BENS, make_benefit_ratios!
 export should_switch_dla_to_pip,PIP_RECEIPTS,DLA_RECEIPTS
 export switch_dla_to_pip!
 
-const RATIO_BENS = [state_pension,bereavement_allowance_or_widowed_parents_allowance_or_bereavement]
+const RATIO_BENS = [state_pension,bereavement_support_payment]
 
 function load_historic( file::AbstractString ) :: Dict
     println( "loading historic benefits data from $file")
@@ -64,11 +65,16 @@ const HISTORIC_BENEFITS = load_historic(
 # const PIP_RECEIPTS =  load_pip()
 
 
+# column in historic_benefits.csv for each benefit in RATIO_BENS
+const RATIO_COLUMNS = Dict(
+    state_pension => :state_pension,
+    bereavement_support_payment => :bereavement_allowance_or_widowed_parents_allowance_or_bereavement )
+
 function benefit_ratio( 
     finyear :: Integer, 
     amt :: Real, 
-    btype :: Incomes_Type ) :: Real
-    brat = HISTORIC_BENEFITS[finyear][Symbol(btype)]
+    btype :: Income ) :: Real
+    brat = HISTORIC_BENEFITS[finyear][RATIO_COLUMNS[btype]]
     return amt/brat
 end
 
@@ -181,7 +187,7 @@ function switch_dla_to_pip!(
 end # proc
 
 # 
-# FIXME make all these names the same. Use the integer constants in `.STBIncomes.jl`.
+# FIXME make all these names the same. Use the integer constants in `.Incomes.jl`.
 # FIXME historic bit should be the whole parameter system eventually.
 #
 """
@@ -200,15 +206,15 @@ function make_benefit_ratios!(
     # ratio. FIXME: is this right for people who get the new state_pension
     # in the data
     for target in RATIO_BENS
-        if haskey(incd, target )
+        if incd[target] != 0
             pers.benefit_ratios[target] = benefit_ratio( finyear, incd[target], target )
         end
     end
     # these seem to be usually imputed in the data. Find which one matches best.
     
     pers.pip_daily_living_type = no_pip
-    if haskey( incd, personal_independence_payment_daily_living )  
-        v = incd[personal_independence_payment_daily_living]
+    if incd[pip_daily_living] != 0  
+        v = incd[pip_daily_living]
         matches = get_matches( v, finyear, :pip_daily_living_standard,  :pip_daily_living_enhanced )
         pers.pip_daily_living_type = matches[1] == 1 ? standard_pip : enhanced_pip
         if matches[2] > 1
@@ -217,8 +223,8 @@ function make_benefit_ratios!(
     end
 
     pers.pip_mobility_type = no_pip
-    if haskey( incd, personal_independence_payment_mobility )  
-        v = incd[personal_independence_payment_mobility]
+    if incd[pip_mobility] != 0  
+        v = incd[pip_mobility]
         matches = get_matches( v, finyear, :pip_mobility_standard, :pip_mobility_enhanced )
         pers.pip_mobility_type = matches[1] == 1 ? standard_pip : enhanced_pip
         if matches[2] > 1
@@ -227,8 +233,8 @@ function make_benefit_ratios!(
     end
     
     pers.dla_self_care_type = missing_lmh
-    if haskey( incd, dlaself_care )  
-        v = incd[dlaself_care]        
+    if incd[dla_care] != 0  
+        v = incd[dla_care]        
         matches = get_matches( v, finyear, 
             :dla_care_low, 
             :dla_care_mid, 
@@ -243,8 +249,8 @@ function make_benefit_ratios!(
     end
 
     pers.dla_mobility_type = missing_lmh
-    if haskey( incd, dlamobility )  
-        v = incd[dlamobility] 
+    if incd[dla_mobility] != 0  
+        v = incd[dla_mobility] 
         matches = get_matches( v, finyear, 
             :dla_mobility_low, 
             :dla_mobility_high )
@@ -252,7 +258,7 @@ function make_benefit_ratios!(
     end
 
     pers.attendance_allowance_type = missing_lmh
-    if haskey( incd, attendance_allowance ) 
+    if incd[attendance_allowance] != 0 
         v = incd[attendance_allowance] 
         matches = get_matches( v, 
             finyear, 
