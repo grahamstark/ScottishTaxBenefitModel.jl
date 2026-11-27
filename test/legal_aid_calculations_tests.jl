@@ -625,14 +625,14 @@ upper limits go up.
     outf = summarise_frames!( results, settings )
     civil_costs1 = nothing
     timing_civil = @be begin # convoulted way of getting both the benchmark and the result
-        civil_costs1 = LegalAidData.do_one_costing( results, sys_civil, 1 )
+        civil_costs1 = LegalAidData.do_one_costing( results, sys_civil, 1; requested_threads=1 )
     end
     aa_costs1 = nothing
     timing_aa = @be begin
-        aa_costs1 = LegalAidData.do_one_costing( results, sys_aa, 1 )
+        aa_costs1 = LegalAidData.do_one_costing( results, sys_aa, 1; requested_threads=1 )
     end
-    civil_costs2 = LegalAidData.do_one_costing( results, sys_civil, 2 )
-    aa_costs2 = LegalAidData.do_one_costing( results, sys_aa, 2 )
+    civil_costs2 = LegalAidData.do_one_costing( results, sys_civil, 2; requested_threads=1 )
+    aa_costs2 = LegalAidData.do_one_costing( results, sys_aa, 2; requested_threads=1 )
     @test civil_costs1 == civil_costs2 # "base case results should never change - Civil"
     @test aa_costs1 == aa_costs2 # "base case results should never change - AA"
     @show size(civil_costs1) size(civil_costs2)

@@ -825,6 +825,9 @@ function do_one_costing(
                         if rnd2 < cases_per_need[problem]
                             case = costs_sample( problem, system_type,rnd3)
                             nc[thread] += 1
+                            if nc[thread] > n
+                                nc[thread] = 1 # loop back to start of cases if needs be
+                            end
                             cs = lcases[thread][nc[thread],:]
                             cs.hid = pers.hid
                             cs.pid = pers.pid
@@ -923,7 +926,7 @@ end # proc `do_one_costing`
 """
 As a side effect, reset the rng 
 """
-function do_one_costing( results::NamedTuple, system_type :: SystemType, sysno :: Integer )
+function do_one_costing( results::NamedTuple, system_type :: SystemType, sysno :: Integer; requested_threads=8 )
     global RAND_GEN
     RAND_GEN = Xoshiro(123456) # reset the rng     
     modelled_results, mpeople, cases_per_need = if system_type == sys_civil
@@ -939,7 +942,7 @@ function do_one_costing( results::NamedTuple, system_type :: SystemType, sysno :
         on=[:pid=>:modelled_pid], makeunique=true ) # add baseline results
     mrpeople.modelled_entitlement_agg = agg_la_status.( mrpeople.modelled_entitlement )
     eligible_people = mrpeople[ mrpeople.modelled_entitlement .!== la_none, :]
-    costings = do_one_costing( eligible_people, cases_per_need, system_type )
+    costings = do_one_costing( eligible_people, cases_per_need, system_type; requested_threads=requested_threads )
     return costings
 end # do_one_costing
 
