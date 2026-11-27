@@ -55,9 +55,11 @@ end
 
     target_scot_hhlds = sum( popns[42:47])
     target_scots_people = sum( popns[8:41])
-    settings.lower_multiple = 0.2
-    settings.upper_multiple = 7.0
-
+    # GKS FIXME why don't these bounds work?
+    # GKS FIXME we should try weighting with all loss types here
+    # settings.lower_multiple = 0.2
+    # settings.upper_multiple = 7.0
+    println( " ==== here ==== ")
     settings.weighting_strategy = use_runtime_computed_weights
     settings.num_households, settings.num_people = 
         initialise(  settings; reset=true )

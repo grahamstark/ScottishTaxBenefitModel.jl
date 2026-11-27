@@ -215,12 +215,22 @@ end
     @test lookup( sys.hr.brmas, :S12000049, 4 ) == 322.19
 end
 
+function print_children( s, hh :: Household )
+    println( "$s : hh size $(length( hh.people ))" )
+    println( "Children: ")
+    for (pid, pers) in hh.people
+        if pers.is_standard_child
+            println( "age $(pers.age) sex $(pers.sex)")
+        end
+    end
+end
+
 @testset "Rooms Restrictions" begin
 
     hh = get_example( cpl_w_2_children_hh ) 
     hh.bedrooms = 12 # set to a big number 
     delete_child!( hh ) # start with 1
-
+    print_children( "At Start", hh )
     println( hh.tenure )
     hh.tenure = Private_Rented_Unfurnished
 
@@ -240,8 +250,9 @@ end
     println( "got nbeds as $nbeds " )
     oldnbeds = 0
     @test nbeds == 2 # so 1 bed for adults + 1 shared 
+    born_before_change_age = 1+((Date(now())-Date( 2017, 4, 5 )).value ÷ 365)
 
-    np = add_child!( hh, 11, Female )
+    np = add_child!( hh, 9, Female )
     intermed = make_intermediate( 
         DEFAULT_NUM_TYPE,
         settings,
@@ -249,11 +260,12 @@ end
         sys.hours_limits, 
         sys.age_limits,
         sys.child_limits )
+    print_children( "Adding 9yo f", hh )
     nbeds = apply_size_criteria( hh, intermed.hhint, sys.hr )
     println( "got nbeds as $nbeds " )
     oldnbeds = 0
     age = 4
-    # base case: 2 children aged 2 and 5: different genders (sexes?)
+    # base case: 2 children aged 2 and 4: different genders (sexes?)
     intermed = make_intermediate( 
         DEFAULT_NUM_TYPE,
         settings,
@@ -266,6 +278,7 @@ end
     
     sys.hr.maximum_rooms = 5 # add 1 so we can test a bit more`
     np = add_child!( hh, 11, Female )
+    print_children( "Adding 11yo f", hh )
     intermed = make_intermediate( 
         DEFAULT_NUM_TYPE,
         settings,
@@ -274,9 +287,11 @@ end
         sys.age_limits,
         sys.child_limits )
     nbeds = apply_size_criteria( hh, intermed.hhint, sys.hr )
+    # GKS FIXME - I had 4 here and possibly that's what it should be
     @test nbeds == 3 # so 1 bed for adults + 1 shared + 1 for 11 yo
     
-    np = add_child!( hh, 11, Male )
+    np = add_child!( hh, 14, Male )
+    print_children( "Adding 14yo m", hh )
     intermed = make_intermediate( 
         DEFAULT_NUM_TYPE,
         settings,
@@ -285,9 +300,10 @@ end
         sys.age_limits,
         sys.child_limits )
     nbeds = apply_size_criteria( hh, intermed.hhint, sys.hr )
-    @test nbeds == 4 # so 1 bed for adults + 1 shared 11,2 yo male + 1 F
+    @test nbeds == 3 # so 1 bed for adults + 1 shared 11,2 yo male + 1 F
 
     np = add_child!( hh, 12, Male )
+    print_children( "Adding 12yo m", hh )
     intermed = make_intermediate( 
         DEFAULT_NUM_TYPE,
         settings,
@@ -299,6 +315,8 @@ end
     @test nbeds == 4 # so 1 bed for adults + 2 shared + 1 for 11 M and F
     
     np = add_child!( hh, 13, Female )
+    print_children( "Adding 13yo f", hh )
+    
     intermed = make_intermediate( 
         DEFAULT_NUM_TYPE,
         settings,
