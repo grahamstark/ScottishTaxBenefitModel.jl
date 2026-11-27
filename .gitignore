@@ -27,3 +27,8 @@ scotmat.csv
 .Rproj.user
 
 LocalPreferences.toml
+
+# outputs written by test runs
+bencounts.csv
+base_eq_summary.csv
+ubi_summary.income_summary*.csv
