@@ -18,7 +18,7 @@ using .HouseholdFromFrame
 using .Monitor: Progress
 using .Runner
 using .RunSettings
-using .STBIncomes
+using .Incomes
 using .STBOutput
 using .STBParameters
 using .Utils

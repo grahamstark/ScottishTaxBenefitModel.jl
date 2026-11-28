@@ -67,12 +67,12 @@ println( "num_households=$num_households, num_people=$(total_num_people)")
       head.income[state_pension] = 129.20
       make_benefit_ratios!(head, hh.interview_year, hh.interview_month )
       println( "head.benefit_ratios = $(head.benefit_ratios)")
-      @test count( !iszero, head.benefit_ratios ) == 1
+      @test Base.count( !iszero, head.benefit_ratios ) == 1
       @test head.benefit_ratios[state_pension] ≈ 1
 
       head.income[bereavement_support_payment] = 129.20
       make_benefit_ratios!(head, hh.interview_year, hh.interview_month )
-      @test count( !iszero, head.benefit_ratios ) == 2
+      @test Base.count( !iszero, head.benefit_ratios ) == 2
       # 129.2/119.9 \approx 1.0775646371976646
       @test head.benefit_ratios[bereavement_support_payment] ≈ 1.0775646371976646
 

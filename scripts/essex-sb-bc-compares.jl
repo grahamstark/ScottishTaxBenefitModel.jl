@@ -7,7 +7,7 @@
 @usingany CSV
 @usingany DataFrames
 using ScottishTaxBenefitModel
-using .STBIncomes
+using .Incomes
 using .BCCalcs
 using .Results
 
@@ -390,11 +390,11 @@ function match_essex( exdf :: DataFrame ) :: Tuple
         :settings => settings ])
     outd = deepcopy( exdf )
     n = size(outd)[1]
-    outd.INCOME_TAX = zeros(n)
-    outd.NATIONAL_INSURANCE  = zeros(n)
-    outd.LOCAL_TAXES  = zeros(n)
-    outd.UNIVERSAL_CREDIT  = zeros(n)
-    outd.COUNCIL_TAX_BENEFIT = zeros(n)
+    outd.income_tax = zeros(n)
+    outd.national_insurance  = zeros(n)
+    outd.local_taxes  = zeros(n)
+    outd.universal_credit  = zeros(n)
+    outd.council_tax_reduction = zeros(n)
     outd.Scotben_Net_UC = zeros(n)
     outx = Vector{Any}(undef,n)
     i = 0
@@ -402,7 +402,7 @@ function match_essex( exdf :: DataFrame ) :: Tuple
         i += 1
         hres = BCCalcs.local_getnet( data, r.gross )
         r.Scotben_Net_UC = get_net_income( hres; target = data[:settings].target_bc_income )
-        for i in [INCOME_TAX, NATIONAL_INSURANCE, LOCAL_TAXES, UNIVERSAL_CREDIT, COUNCIL_TAX_BENEFIT ]
+        for i in [income_tax, national_insurance, local_taxes, universal_credit, council_tax_reduction ]
             c = Symbol(string(i))
             r[c] = hres.income[i]
         end

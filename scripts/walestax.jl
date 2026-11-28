@@ -14,7 +14,7 @@ using .Intermediate
 using .Weighting
 using .RunSettings
 using .STBParameters
-using .STBIncomes
+using .Incomes
 using .Results: 
     BenefitUnitResult,
     HouseholdResult,
@@ -729,8 +729,8 @@ function changes_to_table( base::Dict, changed::Dict )
                 ct_change = changed[scode].income_summary[sys][1,:local_taxes] - 
                     base[scode].income_summary[sys][1,:local_taxes]
             end
-            ctb_change = changed[scode].income_summary[sys][1,:council_tax_benefit] - 
-                base[scode].income_summary[sys][1,:council_tax_benefit]
+            ctb_change = changed[scode].income_summary[sys][1,:council_tax_reduction] - 
+                base[scode].income_summary[sys][1,:council_tax_reduction]
             net_change = ct_change - ctb_change
             net_total += net_change
             ctb_total += ctb_change

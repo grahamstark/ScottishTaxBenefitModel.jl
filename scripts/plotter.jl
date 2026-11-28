@@ -13,7 +13,7 @@ using .Intermediate
 using .Weighting
 using .RunSettings
 using .STBParameters
-using .STBIncomes
+using .Incomes
 using .TimeSeriesUtils: FY_2022
 using .Results: 
     BenefitUnitResult,

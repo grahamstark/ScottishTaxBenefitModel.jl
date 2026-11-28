@@ -34,8 +34,8 @@ PERS=[
     "actual_hours_worked::RT",
     "usual_hours_worked::RT",
     "age_started_first_job :: Int",
-    "income::Incomes_Dict{RT}",
-    "benefit_ratios :: Incomes_Dict{RT}",
+    "income::IncomesArray{RT}",
+    "benefit_ratios :: IncomesArray{RT}",
     "jsa_type :: JSAType # FIXME change this name",
     "esa_type :: JSAType",
     "dla_self_care_type :: LowMiddleHigh",
@@ -319,11 +319,11 @@ INDIV = [
 "wealth = WealthTaxResult{RT}()",
 "metr :: RT = -12345.0",
 "replacement_rate :: RT = zero(RT)",
-"income = STBIncomes.make_a( RT );",
+"income = Incomes.make_a( RT );",
 ]
 
 BU = [
-"    income = STBIncomes.make_a( RT )",
+"    income = Incomes.make_a( RT )",
 "    net_income    :: RT = zero(RT)",
 "    eq_net_income :: RT = zero(RT)",
 "    legacy_mtbens = LMTResults{RT}()",
@@ -346,7 +346,7 @@ HR = [
 ]
 
 HH = [
-"    income = STBIncomes.make_a( RT )",
+"    income = Incomes.make_a( RT )",
 "         ",
 "    bhc_net_income :: RT = zero(RT)",
 "    eq_bhc_net_income :: RT = zero(RT)",

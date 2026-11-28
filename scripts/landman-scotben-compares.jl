@@ -24,7 +24,7 @@ using
     .Runner, 
     .RunSettings,
     .SingleHouseholdCalculations,
-    .STBIncomes,
+    .Incomes,
     .STBParameters,
     .Utils
 

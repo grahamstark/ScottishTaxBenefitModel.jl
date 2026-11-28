@@ -17,7 +17,7 @@ begin
 	using Test
     using .ModelHousehold
 	using .STBParameters
-	using .STBIncomes
+	using .Incomes
 	using .Definitions
 	using .GeneralTaxComponents
 	using .SingleHouseholdCalculations
@@ -134,8 +134,8 @@ function unemploy!( pers::Person )
    pers.usual_hours_worked = 0
    pers.actual_hours_worked = 0
    pers.employment_status = Unemployed 
-   delete!( pers.income, wages )  
-   delete!( pers.income, self_employment_income )  
+   pers.income[wages] = 0.0  
+   pers.income[self_employment_income] = 0.0  
     
 end
 
@@ -207,7 +207,7 @@ function carer!( pers :: Person )
 end
 
 function uncarer!( pers :: Person )
-   delete!(pers.income,carers_allowance)
+   pers.income[carers_allowance] = 0.0
    pers.is_informal_carer = false
    pers.hours_of_care_given = 0
 end
