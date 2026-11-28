@@ -183,7 +183,39 @@ const DEFAULT_TARGETS_SCOTLAND_2025_HHLD_ONLY = [
     172208.8	,	#	86	% all in employment who are - 7: sales and customer service occupations (SOC2010)
     160275.6	,	#	87	% all in employment who are - 8: process, plant and machine operatives (SOC2010)
     258107.5 ]	#	88	% all in employment who are - 9: elementary occupations (SOC2010)
- 
+
+    """
+    For count of benefit receipts of a person
+    """
+    function count_disability_benefits( pers :: Person )::Tuple
+        ndis = 0
+        for p in [adp_daily_living, adp_mobility, pip_daily_living, pip_mobility]
+            if pers.income[p] > 0 
+                ndis += 1
+                break
+            end
+        end            
+        for p in [dla_care, dla_mobility, cdp_care, cdp_mobility]
+            if pers.income[p] > 0
+                ndis += 1
+                break
+            end
+        end        
+        for p in [pension_age_disability_payment,attendance_allowance]
+            if pers.income[p] > 0
+                ndis += 1
+            end
+        end
+        ncare = 0
+        for p in [carer_support_payment, carers_allowance_supplement, carers_allowance]
+            if pers.income[p] > 0
+                ncare = 1
+            end
+        end
+        return ndis,ncare
+    end
+
+
     function make_target_row_scotland_2025!( row :: DataFrameRow, hh :: Household )
         num_male_ads = 0
         num_female_ads = 0
@@ -295,18 +327,10 @@ const DEFAULT_TARGETS_SCOTLAND_2025_HHLD_ONLY = [
                     row.f_80_plus += 1
                 end    
             end # female
-            if pers.income[carers_allowance] > 0
-                row.ca += 1
-            end
-            if pers.income[pip_daily_living] > 0 ||
-               pers.income[pip_mobility] > 0 ||
-               pers.income[dla_care] > 0 ||
-               pers.income[dla_mobility] > 0 ||
-               pers.income[attendance_allowance] > 0 ### sp!!!!!
-               
-               row.pip_aa_or_dla += 1
-           end
-           if pers.employment_status in [
+            ndis, ncare = count_disability_benefits( pers )
+            row.ca += ncare
+            row.pip_aa_or_dla += ndis
+            if pers.employment_status in [
                 Full_time_Employee,
                 Part_time_Employee,
                 Full_time_Self_Employed,
@@ -426,7 +450,7 @@ const DEFAULT_TARGETS_SCOTLAND_2025_HHLD_ONLY = [
             v_2_plus_adults_1_plus_children = zeros(n),
             v_3_plus_adults = zeros(n),
             ca = zeros(n),
-            pip_aa_or_dla = zeros(n),
+            pip_aa_or_dla = zeros(n), # FIXME SCOT RENAME
             # councils    
             # S12000033 = zeros(n), #  Aberdeen City  # removed for collinearity 
             S12000034 = zeros(n), #  Aberdeenshire  
