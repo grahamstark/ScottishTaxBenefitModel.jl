@@ -6,7 +6,8 @@ module RunSettings
     using LazyArtifacts
     using LazyArtifacts
     using Parameters
-    using Preferences 
+    using Preferences
+    using TOML
     using UUIDs
     using SurveyDataWeighting
 
@@ -114,83 +115,101 @@ module RunSettings
 
     # @enum DatasetType actual_data synthetic_data # FIXME this duplicates `DataSource` in `.Definitions``
     
-    # settings loaded automatically from the Project.toml section 'preferences.ScottishTaxBenefitModel' 
-    # and maybe overwritten in LocalPreferences.toml
+    #
+    # Default settings live in settings/defaults.toml, which ships with the package, so
+    # `Settings()` is the same whether ScotBen is the active project or a dependency
+    # (Pluto, the web server). They used to be Preferences in Project.toml, which only
+    # apply when ScotBen itself is the active project.
+    #
+    const DEFAULTS_TOML = joinpath( @__DIR__, "..", "settings", "defaults.toml" )
+    include_dependency( DEFAULTS_TOML ) # Settings() is called during precompilation
+    const _DEFAULTS = Ref{Union{Nothing,Dict{String,Any}}}( nothing )
+
+    """
+    Default for setting `key`: from settings/defaults.toml, else `fallback`.
+    """
+    function setting_default( key :: String, fallback )
+        if isnothing( _DEFAULTS[] )
+            _DEFAULTS[] = TOML.parsefile( DEFAULTS_TOML )
+        end
+        return get( _DEFAULTS[], key, fallback )
+    end
+
     # FIXME clear out all the duplications of Scotland in this
     @with_kw mutable struct Settings
         uuid :: UUID = UUID("c2ae9c83-d24a-431c-b04f-74662d2ba07e")
         uid :: Int = 1 # placeholder for maybe a user somewhere
-        run_name = @load_preference( "default_run_name", "default_run" )
+        run_name = setting_default( "default_run_name", "default_run" )
         scotland_full :: Bool = true
-        weighting_strategy :: WeightingStrategy = eval( Symbol(@load_preference( "weighting_strategy", "use_precomputed_weights" )))
-        target_nation :: Nation = eval(Symbol(@load_preference("target_nation", "N_Scotland"))) #  N_Scotland
-        dump_frames :: Bool = @load_preference( "dump_frames", false )
+        weighting_strategy :: WeightingStrategy = eval( Symbol(setting_default( "weighting_strategy", "use_precomputed_weights" )))
+        target_nation :: Nation = eval(Symbol(setting_default("target_nation", "N_Scotland"))) #  N_Scotland
+        dump_frames :: Bool = setting_default( "dump_frames", false )
         num_households :: Int = 0
         num_people :: Int = 0
-        prices_file = @load_preference( "prices_file", "indexes.tab" )
-        to_y :: Int = @load_preference( "to_y", 2024 )
-        to_q :: Int = @load_preference( "to_q", 4 )
-        output_dir :: String = @load_preference( "output_dir", joinpath(tempdir(),"output"))
-        do_sfc_behavioural_changes  :: Bool = @load_preference( "do_sfc_behavioural_changes", true )
-        means_tested_routing :: MT_Routing = eval( Symbol(@load_preference( "means_tested_routing", "uc_full" )))
-        disability_routing :: MT_Routing = eval( Symbol(@load_preference( "disability_routing", "modelled_phase_in" )))
+        prices_file = setting_default( "prices_file", "indexes.tab" )
+        to_y :: Int = setting_default( "to_y", 2024 )
+        to_q :: Int = setting_default( "to_q", 4 )
+        output_dir :: String = setting_default( "output_dir", joinpath(tempdir(),"output"))
+        do_sfc_behavioural_changes  :: Bool = setting_default( "do_sfc_behavioural_changes", true )
+        means_tested_routing :: MT_Routing = eval( Symbol(setting_default( "means_tested_routing", "uc_full" )))
+        disability_routing :: MT_Routing = eval( Symbol(setting_default( "disability_routing", "modelled_phase_in" )))
         poverty_line :: Real = -1.0
-        poverty_line_source :: PovertyLineSource = eval( Symbol(@load_preference( "poverty_line_source", "pl_first_sys")))
-        ineq_income_measure  :: IneqIncomeMeasure = eval( Symbol(@load_preference( "ineq_income_measure", "eq_bhc_net_income" )))
+        poverty_line_source :: PovertyLineSource = eval( Symbol(setting_default( "poverty_line_source", "pl_first_sys")))
+        ineq_income_measure  :: IneqIncomeMeasure = eval( Symbol(setting_default( "ineq_income_measure", "eq_bhc_net_income" )))
         growth :: Real = 0.02 # for time to exit poverty
         income_data_source :: DataIncomeSource = ds_frs # ds_hbai !! not used
-        do_marginal_rates  :: Bool = @load_preference( "do_marginal_rates", false )
-        do_replacement_rates :: Bool = @load_preference( "do_replacement_rates", false )
-        replacement_rate_hours :: Int = @load_preference( "replacement_rate_hours", 30 )
+        do_marginal_rates  :: Bool = setting_default( "do_marginal_rates", false )
+        do_replacement_rates :: Bool = setting_default( "do_replacement_rates", false )
+        replacement_rate_hours :: Int = setting_default( "replacement_rate_hours", 30 )
         # We jam on age 68 here since we don't want changes to pension age
         # in the parameters to affect the numbers of people in
         # mr/rr calculations.
-        mr_rr_upper_age :: Int = @load_preference("mr_rr_upper_age", 68 )
-        target_bc_income :: TargetBCIncomes = eval(Symbol(@load_preference("target_bc_income", "ahc_hh" )))
-        target_mr_rr_income :: TargetBCIncomes = eval(Symbol(@load_preference("target_mr_rr_income", "ahc_hh" )))
-        mr_incr = @load_preference( "mr_incr", 0.001 )
-        requested_threads = @load_preference( "requested_threads", 1 )
-        impute_employer_pension  :: Bool = @load_preference( "impute_employer_pension", true )
-        benefit_generosity_estimates_available :: Bool = @load_preference( "benefit_generosity_estimates_available", true )
+        mr_rr_upper_age :: Int = setting_default("mr_rr_upper_age", 68 )
+        target_bc_income :: TargetBCIncomes = eval(Symbol(setting_default("target_bc_income", "ahc_hh" )))
+        target_mr_rr_income :: TargetBCIncomes = eval(Symbol(setting_default("target_mr_rr_income", "ahc_hh" )))
+        mr_incr = setting_default( "mr_incr", 0.001 )
+        requested_threads = setting_default( "requested_threads", 1 )
+        impute_employer_pension  :: Bool = setting_default( "impute_employer_pension", true )
+        benefit_generosity_estimates_available :: Bool = setting_default( "benefit_generosity_estimates_available", true )
  
-        do_health_estimates :: Bool = @load_preference( "do_health_estimates", false )
+        do_health_estimates :: Bool = setting_default( "do_health_estimates", false )
         ## Elliot's email of June 21, 2023
-        sf12_depression_limit = @load_preference( "sf12_depression_limit", 45.60)
-        create_own_grossing :: Bool = @load_preference( "create_own_grossing", true) # ?? not needed?
-        use_average_band_d :: Bool = @load_preference( "use_average_band_d", false)
-        included_nations = @load_preference( "included_nations", [N_Scotland])
-        impute_fields_from_consumption :: Bool = @load_preference( "impute_fields_from_consumption", true)
+        sf12_depression_limit = setting_default( "sf12_depression_limit", 45.60)
+        create_own_grossing :: Bool = setting_default( "create_own_grossing", true) # ?? not needed?
+        use_average_band_d :: Bool = setting_default( "use_average_band_d", false)
+        included_nations = setting_default( "included_nations", [N_Scotland])
+        impute_fields_from_consumption :: Bool = setting_default( "impute_fields_from_consumption", true)
         
-        indirect_method :: ExtraDataMethod = eval(Symbol(@load_preference( "indirect_method", matching )))
-        wealth_method :: ExtraDataMethod = eval(Symbol(@load_preference( "wealth_method", matching )))
+        indirect_method :: ExtraDataMethod = eval(Symbol(setting_default( "indirect_method", matching )))
+        wealth_method :: ExtraDataMethod = eval(Symbol(setting_default( "wealth_method", matching )))
         
-        use_shs :: Bool = @load_preference( "use_shs", true )
-        do_indirect_tax_calculations :: Bool = @load_preference( "do_indirect_tax_calculations", false)
+        use_shs :: Bool = setting_default( "use_shs", true )
+        do_indirect_tax_calculations :: Bool = setting_default( "do_indirect_tax_calculations", false)
         
         # legal aid        
-        do_legal_aid  :: Bool = @load_preference( "do_legal_aid", false )
-        legal_aid_probs_data = @load_preference( "legal_aid_probs_data", "civil-legal-aid-probs-scotland-2017-2021")
-        civil_payment_rate :: Real =  @load_preference( "civil_payment_rate", 1.0 )
-        aa_payment_rate :: Real = @load_preference( "aa_payment_rate", 1.0 )
+        do_legal_aid  :: Bool = setting_default( "do_legal_aid", false )
+        legal_aid_probs_data = setting_default( "legal_aid_probs_data", "civil-legal-aid-probs-scotland-2017-2021")
+        civil_payment_rate :: Real =  setting_default( "civil_payment_rate", 1.0 )
+        aa_payment_rate :: Real = setting_default( "aa_payment_rate", 1.0 )
 
-        export_full_results :: Bool = @load_preference( "export_full_results", false)
-        do_dodgy_takeup_corrections :: Bool  = @load_preference( "do_dodgy_takeup_corrections", false)
-        data_source :: DataSource = eval(Symbol(@load_preference( "data_source", FRSSource )))
-        skiplist = @load_preference( "skiplist", "")
-        do_local_run :: Bool  = @load_preference( "do_local_run", false )
-        ccode :: Symbol = Symbol(@load_preference( "ccode", "" ))
-        annual_rent_to_house_price_multiple = @load_preference( "annual_rent_to_house_price_multiple", 20.0 )
-        included_data_years = @load_preference( "included_data_years", Int[] )
-        legal_aid_costs_strategy :: LegalAidCostsStrategy = eval(Symbol(@load_preference( "legal_aid_costs_strategy", la_individual_costs )))
+        export_full_results :: Bool = setting_default( "export_full_results", false)
+        do_dodgy_takeup_corrections :: Bool  = setting_default( "do_dodgy_takeup_corrections", false)
+        data_source :: DataSource = eval(Symbol(setting_default( "data_source", FRSSource )))
+        skiplist = setting_default( "skiplist", "")
+        do_local_run :: Bool  = setting_default( "do_local_run", false )
+        ccode :: Symbol = Symbol(setting_default( "ccode", "" ))
+        annual_rent_to_house_price_multiple = setting_default( "annual_rent_to_house_price_multiple", 20.0 )
+        included_data_years = setting_default( "included_data_years", Int[] )
+        legal_aid_costs_strategy :: LegalAidCostsStrategy = eval(Symbol(setting_default( "legal_aid_costs_strategy", la_individual_costs )))
         #
         # weights
         #
-        weight_type = eval(Symbol(@load_preference( "weight_type", "constrained_chi_square")))
-        lower_multiple = @load_preference( "lower_multiple", 0.64 )
-        upper_multiple = @load_preference( "upper_multiple", 5.9)
-        include_institutional_population :: Bool  = @load_preference( "include_institutional_population", false )        
-        weighting_target_year = @load_preference( "weighting_target_year", 2025 )
-        weighting_relative_to_ons_weights :: Bool = @load_preference( "weighting_relative_to_ons_weights", false )        
+        weight_type = eval(Symbol(setting_default( "weight_type", "constrained_chi_square")))
+        lower_multiple = setting_default( "lower_multiple", 0.64 )
+        upper_multiple = setting_default( "upper_multiple", 5.9)
+        include_institutional_population :: Bool  = setting_default( "include_institutional_population", false )        
+        weighting_target_year = setting_default( "weighting_target_year", 2025 )
+        weighting_relative_to_ons_weights :: Bool = setting_default( "weighting_relative_to_ons_weights", false )        
     end
 
     const DEFAULT_SETTINGS = Settings()

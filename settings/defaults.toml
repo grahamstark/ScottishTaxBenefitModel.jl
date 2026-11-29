@@ -1,0 +1,57 @@
+# Default values for RunSettings.Settings, shipped with the package.
+# Read at run time by RunSettings.setting_default; a key missing here uses the
+# fallback written in RunSettings.jl. Generated 2026-11-29 from Project.toml
+# [preferences] (marked P) and code fallbacks (marked C).
+
+default_run_name = "sb-0.1.7"   # P
+weighting_strategy = "use_runtime_computed_weights"   # P
+target_nation = "N_Scotland"   # P
+dump_frames = false   # P
+prices_file = "indexes.tab"   # C
+to_y = 2026   # P
+to_q = 1   # P
+# output_dir: code fallback joinpath(tempdir(),"output") (not a plain value)
+do_sfc_behavioural_changes = true   # P
+means_tested_routing = "uc_full"   # P
+disability_routing = "modelled_phase_in"   # C
+poverty_line_source = "pl_first_sys"   # P
+ineq_income_measure = "eq_bhc_net_income"   # P
+do_marginal_rates = false   # P
+do_replacement_rates = false   # P
+replacement_rate_hours = 30   # P
+mr_rr_upper_age = 68   # C
+target_bc_income = "ahc_hh"   # C
+target_mr_rr_income = "ahc_hh"   # C
+mr_incr = 0.001   # C
+requested_threads = 1   # C
+impute_employer_pension = true   # C
+benefit_generosity_estimates_available = true   # C
+do_health_estimates = false   # C
+sf12_depression_limit = 45.60   # C
+create_own_grossing = true   # C
+use_average_band_d = false   # C
+# included_nations: code fallback `[N_Scotland]` (not a plain value)
+impute_fields_from_consumption = true   # C
+indirect_method = "matching"   # P
+wealth_method = "matching"   # P
+use_shs = true   # P
+do_indirect_tax_calculations = false   # P
+do_legal_aid = false   # P
+legal_aid_probs_data = "civil-legal-aid-probs-scotland-map_to_slab"   # P
+civil_payment_rate = 1.0   # P
+aa_payment_rate = 1.0   # P
+export_full_results = false   # C
+do_dodgy_takeup_corrections = false   # C
+# data_source: code fallback `FRSSource` (not a plain value)
+skiplist = ""   # C
+do_local_run = false   # P
+ccode = ""   # P
+annual_rent_to_house_price_multiple = 20.0   # C
+included_data_years = [2019, 2021, 2022, 2023]   # P
+legal_aid_costs_strategy = "la_individual_costs"   # P
+weight_type = "constrained_chi_square"   # C
+lower_multiple = 0.6   # P
+upper_multiple = 6   # P
+include_institutional_population = false   # P
+weighting_target_year = 2026   # P
+weighting_relative_to_ons_weights = false   # P
