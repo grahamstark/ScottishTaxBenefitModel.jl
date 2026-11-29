@@ -77,14 +77,11 @@ export
    get_data_version
 
 #
-# Where unpacked artifacts live. With SCOTBEN_DATA_DEVELOPING set, data is read
-# straight from directories here instead of via Artifacts.jl. SCOTBEN_ARTIFACT_DIR
-# overrides the location, e.g. to try a new-format dataset without touching the
-# directory releases are built from.
+# Where artifacts are BUILT and packed from (make_artifact). Where data is READ
+# from is DataStore's business: see `DataStore.datadir`.
 #
-const ARTIFACT_DIR = "/mnt/data/ScotBen/artifacts/" # the default; use artifact_dir()
-# A function, not a const: a const would be fixed when the package is precompiled.
-artifact_dir() :: String = get( ENV, "SCOTBEN_ARTIFACT_DIR", ARTIFACT_DIR )
+const ARTIFACT_DIR = "/mnt/data/ScotBen/artifacts/"
+artifact_dir() :: String = ARTIFACT_DIR
 
 function get_data_version()::VersionNumber
    return if haskey(ENV,"SCOTBEN_DATA_VERSION")
@@ -127,15 +124,11 @@ function get_artifact_name( artname :: String )::AbstractString
 end
 
 """
-return something like "augdata-v0.13", or, if "SCOTBEN_DATA_DEVELOPING" is set as
-an env variable, the directory we build the artifacts in. 
+Directory holding dataset `artname` (e.g. "augdata"). Kept so existing callers work;
+new code should call `DataStore.datadir` directly. See DataStore for where it looks.
 """
 function qualified_artifact( artname :: String )
-   return if haskey(ENV,"SCOTBEN_DATA_DEVELOPING") # we're writing direct into the development directory
-      joinpath(artifact_dir(),artname)
-   else
-      @artifact_str(get_artifact_name( artname ))
-   end
+   return ScottishTaxBenefitModel.DataStore.datadir( artname )
 end
 
 """

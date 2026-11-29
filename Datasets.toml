@@ -1,0 +1,133 @@
+# ScotBen datasets: one entry per dataset directory. Read by src/DataStore.jl.
+#
+#   tier       "public":     may be downloaded by anyone; served as a Julia artifact
+#                            (an entry in Artifacts.toml), fetched on first use.
+#              "restricted": derived from licensed record-level data (UKDS, SLAB...).
+#                            NEVER in Artifacts.toml, NEVER at a public URL. Installed
+#                            with `install_data` (token) or `install_data_from_file`.
+#   version    the data's own version; independent of the package version.
+#   synthetic  (restricted only) public stand-in used when the real data isn't installed.
+#   sha256     (restricted only) of the .tar.gz; checked on install. "" = not yet published.
+#   url        (restricted only) access-controlled download location. "" = from file only.
+#
+# PROTOTYPE NOTE: public entries are found in Artifacts.toml as "<name>-unix-v<version>",
+# the current naming. After republishing they'd be just "<name>-v<version>".
+
+# ---- public ---------------------------------------------------------------
+
+[augdata]
+tier = "public"
+version = "0.1.7"
+description = "Published statistics: price indexes, LHA rates, BRMA mappings, targets, historic benefits"
+
+[example_data]
+tier = "public"
+version = "0.1.7"
+description = "Hand-made example households for unit tests and online examples"
+
+[scottish-synthetic-data]
+tier = "public"
+version = "0.1.7"
+description = "Synthetic Scottish FRS-format households (placeholder: not yet created)"
+
+[uk-synthetic-data]
+tier = "public"
+version = "0.1.7"
+description = "Synthetic UK FRS-format households (placeholder: not yet created)"
+
+[scottish-synthetic-expenditure]
+tier = "public"
+version = "0.1.7"
+description = "Synthetic expenditure (placeholder)"
+
+[uk-synthetic-expenditure]
+tier = "public"
+version = "0.1.7"
+description = "Synthetic expenditure (placeholder)"
+
+[scottish-synthetic-wealth]
+tier = "public"
+version = "0.1.7"
+description = "Synthetic wealth (placeholder)"
+
+[uk-synthetic-wealth]
+tier = "public"
+version = "0.1.7"
+description = "Synthetic wealth (placeholder)"
+
+[scottish-synthetic-legalaid]
+tier = "public"
+version = "0.1.7"
+description = "Synthetic legal aid (placeholder)"
+
+# ---- restricted -----------------------------------------------------------
+
+[scottish-frs-data]
+tier = "restricted"
+version = "0.1.7"
+synthetic = "scottish-synthetic-data"
+sha256 = ""
+url = ""
+description = "Scottish FRS households and people, with weights"
+
+[uk-frs-data]
+tier = "restricted"
+version = "0.1.7"
+synthetic = "uk-synthetic-data"
+sha256 = ""
+url = ""
+description = "UK FRS households and people"
+
+[disability]
+tier = "restricted"
+version = "0.1.7"
+sha256 = ""
+url = ""
+description = "FRS record-level disability/carer probabilities (hid, pid, weight)"
+
+[scottish-lcf-expenditure]
+tier = "restricted"
+version = "0.1.7"
+synthetic = "scottish-synthetic-expenditure"
+sha256 = ""
+url = ""
+description = "LCF expenditure records and FRS matches"
+
+[uk-lcf-expenditure]
+tier = "restricted"
+version = "0.1.7"
+synthetic = "uk-synthetic-expenditure"
+sha256 = ""
+url = ""
+description = "LCF expenditure records and FRS matches"
+
+[scottish-shs-data]
+tier = "restricted"
+version = "0.1.7"
+sha256 = ""
+url = ""
+description = "Pooled SHS records and FRS matches"
+
+[scottish-was-wealth]
+tier = "restricted"
+version = "0.1.7"
+synthetic = "scottish-synthetic-wealth"
+sha256 = ""
+url = ""
+description = "WAS wealth records and FRS matches"
+
+[uk-was-wealth]
+tier = "restricted"
+version = "0.1.7"
+synthetic = "uk-synthetic-wealth"
+sha256 = ""
+url = ""
+description = "WAS wealth records and FRS matches"
+
+[scottish-slab-legalaid]
+tier = "restricted"
+version = "0.1.7"
+synthetic = "scottish-synthetic-legalaid"
+sha256 = ""
+url = ""
+description = "SLAB legal aid data (restricted pending check of the SLAB agreement)"

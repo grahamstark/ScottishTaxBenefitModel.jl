@@ -4,6 +4,7 @@ Driver for ScotBen's test suite.
 include( "testutils.jl")
 include( "test_utils_tests.jl")
 include( "utils_tests.jl")
+include( "datastore_tests.jl")
 include( "enumerated_arrays_tests.jl")
 include( "income_enum_tests.jl")
 include( "randoms_tests.jl")

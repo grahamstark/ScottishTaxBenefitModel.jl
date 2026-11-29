@@ -16,6 +16,10 @@ Random.seed!( 1 )
 include( "EnumeratedArrays.jl" )
 export EnumeratedArrays
 
+# Where data comes from: Datasets.toml, artifacts, installed restricted data, local dirs.
+include( "DataStore.jl" )
+export DataStore
+
 include("Utils.jl" )
 export Utils
 
