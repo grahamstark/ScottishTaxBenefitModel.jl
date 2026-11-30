@@ -198,6 +198,9 @@ module RunSettings
         skiplist = setting_default( "skiplist", "")
         do_local_run :: Bool  = setting_default( "do_local_run", false )
         ccode :: Symbol = Symbol(setting_default( "ccode", "" ))
+        # local runs only: scale private renters' rents by PSR council x size relativities
+        do_local_rent_scaling :: Bool = setting_default( "do_local_rent_scaling", false )
+        local_rent_relativities_file :: String = setting_default( "local_rent_relativities_file", "" )
         annual_rent_to_house_price_multiple = setting_default( "annual_rent_to_house_price_multiple", 20.0 )
         included_data_years = setting_default( "included_data_years", Int[] )
         legal_aid_costs_strategy :: LegalAidCostsStrategy = eval(Symbol(setting_default( "legal_aid_costs_strategy", la_individual_costs )))
