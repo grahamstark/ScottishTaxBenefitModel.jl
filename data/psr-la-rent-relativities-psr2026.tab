@@ -1,0 +1,129 @@
+ccode	cname	bcode	bname	bedrooms	years	relativity	psr_records_per_year	fallback_to_smaller_band
+S12000033	Aberdeen City	S33000001	Aberdeen and Shire	1	2026	0.77385	1751.0	False
+S12000033	Aberdeen City	S33000001	Aberdeen and Shire	2	2026	0.83556	2816.0	False
+S12000033	Aberdeen City	S33000001	Aberdeen and Shire	3	2026	0.90907	858.0	False
+S12000033	Aberdeen City	S33000001	Aberdeen and Shire	4	2026	0.83826	396.0	False
+S12000034	Aberdeenshire	S33000001	Aberdeen and Shire	1	2026	0.77385	1751.0	False
+S12000034	Aberdeenshire	S33000001	Aberdeen and Shire	2	2026	0.83556	2816.0	False
+S12000034	Aberdeenshire	S33000001	Aberdeen and Shire	3	2026	0.90907	858.0	False
+S12000034	Aberdeenshire	S33000001	Aberdeen and Shire	4	2026	0.83826	396.0	False
+S12000041	Angus	S33000005	Dundee and Angus	1	2026	0.74427	884.0	False
+S12000041	Angus	S33000005	Dundee and Angus	2	2026	0.84653	1821.0	False
+S12000041	Angus	S33000005	Dundee and Angus	3	2026	0.86249	637.0	False
+S12000041	Angus	S33000005	Dundee and Angus	4	2026	0.77755	245.0	False
+S12000035	Argyll and Bute	S33000002	Argyll and Bute	1	2026	0.7403	167.0	False
+S12000035	Argyll and Bute	S33000002	Argyll and Bute	2	2026	0.76849	312.0	False
+S12000035	Argyll and Bute	S33000002	Argyll and Bute	3	2026	0.73923	125.0	False
+S12000035	Argyll and Bute	S33000002	Argyll and Bute	4	2026	0.88439	30.0	False
+S12000036	City of Edinburgh	S33000011	Lothian	1	2026	1.40673	2981.0	False
+S12000036	City of Edinburgh	S33000011	Lothian	2	2026	1.4226	4783.0	False
+S12000036	City of Edinburgh	S33000011	Lothian	3	2026	1.56672	1875.0	False
+S12000036	City of Edinburgh	S33000011	Lothian	4	2026	1.41091	736.0	False
+S12000005	Clackmannanshire	S33000008	Forth Valley	1	2026	0.82695	489.0	False
+S12000005	Clackmannanshire	S33000008	Forth Valley	2	2026	0.86974	1482.0	False
+S12000005	Clackmannanshire	S33000008	Forth Valley	3	2026	0.93448	525.0	False
+S12000005	Clackmannanshire	S33000008	Forth Valley	4	2026	0.86778	129.0	False
+S12000006	Dumfries and Galloway	S33000004	Dumfries and Galloway	1	2026	0.6302	216.0	False
+S12000006	Dumfries and Galloway	S33000004	Dumfries and Galloway	2	2026	0.60938	466.0	False
+S12000006	Dumfries and Galloway	S33000004	Dumfries and Galloway	3	2026	0.56518	276.0	False
+S12000006	Dumfries and Galloway	S33000004	Dumfries and Galloway	4	2026	0.55758	44.0	False
+S12000042	Dundee City	S33000005	Dundee and Angus	1	2026	0.74427	884.0	False
+S12000042	Dundee City	S33000005	Dundee and Angus	2	2026	0.84653	1821.0	False
+S12000042	Dundee City	S33000005	Dundee and Angus	3	2026	0.86249	637.0	False
+S12000042	Dundee City	S33000005	Dundee and Angus	4	2026	0.77755	245.0	False
+S12000008	East Ayrshire	S33000003	Ayrshires	1	2026	0.65257	975.0	False
+S12000008	East Ayrshire	S33000003	Ayrshires	2	2026	0.66052	1605.0	False
+S12000008	East Ayrshire	S33000003	Ayrshires	3	2026	0.65244	631.0	False
+S12000008	East Ayrshire	S33000003	Ayrshires	4	2026	0.68674	117.0	False
+S12000045	East Dunbartonshire	S33000006	East Dunbartonshire	1	2026	0.99434	118.0	False
+S12000045	East Dunbartonshire	S33000006	East Dunbartonshire	2	2026	1.03361	270.0	False
+S12000045	East Dunbartonshire	S33000006	East Dunbartonshire	3	2026	1.13837	154.0	False
+S12000045	East Dunbartonshire	S33000006	East Dunbartonshire	4	2026	1.17297	74.0	False
+S12000010	East Lothian	S33000011	Lothian	1	2026	1.40673	2981.0	False
+S12000010	East Lothian	S33000011	Lothian	2	2026	1.4226	4783.0	False
+S12000010	East Lothian	S33000011	Lothian	3	2026	1.56672	1875.0	False
+S12000010	East Lothian	S33000011	Lothian	4	2026	1.41091	736.0	False
+S12000011	East Renfrewshire	S33000014	Renfrewshire/ Inverclyde	1	2026	0.7262	776.0	False
+S12000011	East Renfrewshire	S33000014	Renfrewshire/ Inverclyde	2	2026	0.75272	1318.0	False
+S12000011	East Renfrewshire	S33000014	Renfrewshire/ Inverclyde	3	2026	0.77278	432.0	False
+S12000011	East Renfrewshire	S33000014	Renfrewshire/ Inverclyde	4	2026	0.76601	69.0	False
+S12000014	Falkirk	S33000008	Forth Valley	1	2026	0.82695	489.0	False
+S12000014	Falkirk	S33000008	Forth Valley	2	2026	0.86974	1482.0	False
+S12000014	Falkirk	S33000008	Forth Valley	3	2026	0.93448	525.0	False
+S12000014	Falkirk	S33000008	Forth Valley	4	2026	0.86778	129.0	False
+S12000047	Fife	S33000007	Fife	1	2026	0.86025	657.0	False
+S12000047	Fife	S33000007	Fife	2	2026	0.94182	1845.0	False
+S12000047	Fife	S33000007	Fife	3	2026	0.91481	805.0	False
+S12000047	Fife	S33000007	Fife	4	2026	1.03052	175.0	False
+S12000049	Glasgow City	S33000009	Greater Glasgow	1	2026	1.16283	2883.0	False
+S12000049	Glasgow City	S33000009	Greater Glasgow	2	2026	1.18972	5613.0	False
+S12000049	Glasgow City	S33000009	Greater Glasgow	3	2026	1.25048	1709.0	False
+S12000049	Glasgow City	S33000009	Greater Glasgow	4	2026	1.24472	430.0	False
+S12000017	Highland	S33000010	Highland and Islands	1	2026	0.79518	397.0	False
+S12000017	Highland	S33000010	Highland and Islands	2	2026	0.77609	1080.0	False
+S12000017	Highland	S33000010	Highland and Islands	3	2026	0.75467	607.0	False
+S12000017	Highland	S33000010	Highland and Islands	4	2026	0.61614	157.0	False
+S12000018	Inverclyde	S33000014	Renfrewshire/ Inverclyde	1	2026	0.7262	776.0	False
+S12000018	Inverclyde	S33000014	Renfrewshire/ Inverclyde	2	2026	0.75272	1318.0	False
+S12000018	Inverclyde	S33000014	Renfrewshire/ Inverclyde	3	2026	0.77278	432.0	False
+S12000018	Inverclyde	S33000014	Renfrewshire/ Inverclyde	4	2026	0.76601	69.0	False
+S12000019	Midlothian	S33000011	Lothian	1	2026	1.40673	2981.0	False
+S12000019	Midlothian	S33000011	Lothian	2	2026	1.4226	4783.0	False
+S12000019	Midlothian	S33000011	Lothian	3	2026	1.56672	1875.0	False
+S12000019	Midlothian	S33000011	Lothian	4	2026	1.41091	736.0	False
+S12000020	Moray	S33000010	Highland and Islands	1	2026	0.79518	397.0	False
+S12000020	Moray	S33000010	Highland and Islands	2	2026	0.77609	1080.0	False
+S12000020	Moray	S33000010	Highland and Islands	3	2026	0.75467	607.0	False
+S12000020	Moray	S33000010	Highland and Islands	4	2026	0.61614	157.0	False
+S12000013	Na h-Eileanan Siar	S33000010	Highland and Islands	1	2026	0.79518	397.0	False
+S12000013	Na h-Eileanan Siar	S33000010	Highland and Islands	2	2026	0.77609	1080.0	False
+S12000013	Na h-Eileanan Siar	S33000010	Highland and Islands	3	2026	0.75467	607.0	False
+S12000013	Na h-Eileanan Siar	S33000010	Highland and Islands	4	2026	0.61614	157.0	False
+S12000021	North Ayrshire	S33000003	Ayrshires	1	2026	0.65257	975.0	False
+S12000021	North Ayrshire	S33000003	Ayrshires	2	2026	0.66052	1605.0	False
+S12000021	North Ayrshire	S33000003	Ayrshires	3	2026	0.65244	631.0	False
+S12000021	North Ayrshire	S33000003	Ayrshires	4	2026	0.68674	117.0	False
+S12000050	North Lanarkshire	S33000012	North Lanarkshire	1	2026	0.72282	331.0	False
+S12000050	North Lanarkshire	S33000012	North Lanarkshire	2	2026	0.73145	941.0	False
+S12000050	North Lanarkshire	S33000012	North Lanarkshire	3	2026	0.70224	442.0	False
+S12000050	North Lanarkshire	S33000012	North Lanarkshire	4	2026	0.66674	84.0	False
+S12000023	Orkney Islands	S33000010	Highland and Islands	1	2026	0.79518	397.0	False
+S12000023	Orkney Islands	S33000010	Highland and Islands	2	2026	0.77609	1080.0	False
+S12000023	Orkney Islands	S33000010	Highland and Islands	3	2026	0.75467	607.0	False
+S12000023	Orkney Islands	S33000010	Highland and Islands	4	2026	0.61614	157.0	False
+S12000048	Perth and Kinross	S33000013	Perth and Kinross	1	2026	0.75877	684.0	False
+S12000048	Perth and Kinross	S33000013	Perth and Kinross	2	2026	0.73483	829.0	False
+S12000048	Perth and Kinross	S33000013	Perth and Kinross	3	2026	0.81194	283.0	False
+S12000048	Perth and Kinross	S33000013	Perth and Kinross	4	2026	0.84675	78.0	False
+S12000038	Renfrewshire	S33000014	Renfrewshire/ Inverclyde	1	2026	0.7262	776.0	False
+S12000038	Renfrewshire	S33000014	Renfrewshire/ Inverclyde	2	2026	0.75272	1318.0	False
+S12000038	Renfrewshire	S33000014	Renfrewshire/ Inverclyde	3	2026	0.77278	432.0	False
+S12000038	Renfrewshire	S33000014	Renfrewshire/ Inverclyde	4	2026	0.76601	69.0	False
+S12000026	Scottish Borders	S33000015	Scottish Borders	1	2026	0.70361	166.0	False
+S12000026	Scottish Borders	S33000015	Scottish Borders	2	2026	0.72607	362.0	False
+S12000026	Scottish Borders	S33000015	Scottish Borders	3	2026	0.71784	274.0	False
+S12000026	Scottish Borders	S33000015	Scottish Borders	4	2026	0.77136	72.0	False
+S12000027	Shetland Islands	S33000010	Highland and Islands	1	2026	0.79518	397.0	False
+S12000027	Shetland Islands	S33000010	Highland and Islands	2	2026	0.77609	1080.0	False
+S12000027	Shetland Islands	S33000010	Highland and Islands	3	2026	0.75467	607.0	False
+S12000027	Shetland Islands	S33000010	Highland and Islands	4	2026	0.61614	157.0	False
+S12000028	South Ayrshire	S33000003	Ayrshires	1	2026	0.65257	975.0	False
+S12000028	South Ayrshire	S33000003	Ayrshires	2	2026	0.66052	1605.0	False
+S12000028	South Ayrshire	S33000003	Ayrshires	3	2026	0.65244	631.0	False
+S12000028	South Ayrshire	S33000003	Ayrshires	4	2026	0.68674	117.0	False
+S12000029	South Lanarkshire	S33000016	South Lanarkshire	1	2026	0.79624	393.0	False
+S12000029	South Lanarkshire	S33000016	South Lanarkshire	2	2026	0.8022	941.0	False
+S12000029	South Lanarkshire	S33000016	South Lanarkshire	3	2026	0.83943	482.0	False
+S12000029	South Lanarkshire	S33000016	South Lanarkshire	4	2026	0.82919	99.0	False
+S12000030	Stirling	S33000008	Forth Valley	1	2026	0.82695	489.0	False
+S12000030	Stirling	S33000008	Forth Valley	2	2026	0.86974	1482.0	False
+S12000030	Stirling	S33000008	Forth Valley	3	2026	0.93448	525.0	False
+S12000030	Stirling	S33000008	Forth Valley	4	2026	0.86778	129.0	False
+S12000039	West Dunbartonshire	S33000017	West Dunbartonshire	1	2026	0.78979	161.0	False
+S12000039	West Dunbartonshire	S33000017	West Dunbartonshire	2	2026	0.79071	392.0	False
+S12000039	West Dunbartonshire	S33000017	West Dunbartonshire	3	2026	0.77887	128.0	False
+S12000039	West Dunbartonshire	S33000017	West Dunbartonshire	4	2026	0.77887	20.0	True
+S12000040	West Lothian	S33000018	West Lothian	1	2026	0.90589	151.0	False
+S12000040	West Lothian	S33000018	West Lothian	2	2026	0.88951	558.0	False
+S12000040	West Lothian	S33000018	West Lothian	3	2026	0.94173	306.0	False
+S12000040	West Lothian	S33000018	West Lothian	4	2026	0.8343	77.0	False
