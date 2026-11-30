@@ -1,4 +1,3 @@
-# 22/8/2025::NOT MAINTAINED: USE scripts/create_all_disability_regressions.jl instead
 # 
 # Regressions for take-up of disability benefits.
 # using just what's in the model datasets
@@ -31,6 +30,8 @@ function make_candidates( output_dir::String, ds :: DataFrame, target::Symbol, d
   CSV.write( joinpath( output_dir, "negative_candidates_$(target)_$(dname).tab"), negative_candidates; delim='\t' )
   println( "writing to negative_candidates_$(target)_$(dname).tab")
 end
+
+any_positive(d::DataFrame,which::Vector)::Vector = any.(x->x,eachrow(any.(x->x>0,d[!,which])))
 
 #
 # use the whole of the dataset
@@ -73,18 +74,21 @@ function create_all_disability_regressions( ;
   # fm.adls_bad=fm.adls_are_reduced.==1
   # fm.adls_mid=fm.adls_are_reduced.==2
   fm.rec_carers = fm.income_carers_allowance .> 0
-  fm.rec_dla = ( fm.income_dlamobility.>0.0) .| ( fm.income_dlaself_care .>0.0 )
+  fm.rec_dla = any_positive( fm, [:income_dla_mobility,:income_dla_care,:income_cdp_care, :income_cdp_mobility])
   fm.rec_dla_child = ( fm.rec_dla ) .& (fm.age .<= 16 )
   fm.rec_dla_adult = ( fm.rec_dla ) .& (fm.age .> 16 )
-
-  fm.rec_dla_care = ( fm.income_dlaself_care .>0.0 )
-  fm.rec_dla_mob = ( fm.income_dlamobility.>0.0 )
-  fm.rec_pip = ( fm.income_personal_independence_payment_mobility.>0.0) .| ( fm.income_personal_independence_payment_daily_living .>0.0 )
-  fm.rec_pip_care = ( fm.income_personal_independence_payment_daily_living .>0.0 )
-  fm.rec_pip_mob = ( fm.income_personal_independence_payment_mobility.>0.0)
-  fm.rec_esa = ( fm.income_employment_and_support_allowance.>0.0)
-  fm.rec_aa = ( fm.income_attendance_allowance.>0.0)
-  fm.rec_carers = ( fm.income_carers_allowance.>0.0)
+  # Note that we're giving these things the rUK names for compatibilty with older versions of this code.
+  fm.rec_dla_care = any_positive( fm,[:income_dla_care,:income_cdp_care])
+  fm.rec_dla_mob = any_positive( fm, [:income_dla_mobility, :income_cdp_mobility] )
+  fm.rec_pip = any_positive( fm,[:income_pip_mobility,
+    :income_pip_daily_living, 
+    :income_adp_daily_living, 
+    :income_adp_mobility] )
+  fm.rec_pip_care = any_positive( fm, [:income_pip_daily_living,:income_adp_daily_living] )
+  fm.rec_pip_mob = any_positive( fm, [:income_pip_mobility,:income_adp_mobility])
+  fm.rec_esa = any_positive( fm,[:income_esa_contributory,:income_esa_income_related])
+  fm.rec_aa = any_positive( fm, [:income_attendance_allowance,:income_pension_age_disability_payment])
+  fm.rec_carers = any_positive( fm, [:income_carers_allowance,:income_carer_support_payment,:income_carers_allowance_supplement])
   fm.any_disability = fm.rec_dla_care .||
         fm.rec_dla_mob .|| 
         fm.rec_pip .|| 
@@ -157,7 +161,7 @@ function create_all_disability_regressions( ;
       :rec_aa=>fm_pension_age )
     
   terms = 
-    Term( :region ) + 
+    # Term( :region ) + 
     Term( :data_year )+
     Term( :sex )+
     Term( :age )+
@@ -185,7 +189,7 @@ function create_all_disability_regressions( ;
   main_out = []
   for target in [:any_disability,:any_carers]
       dsno = 0
-      for ds in [fm_working_age,fm_pension_age]
+      for ds in [fm_working_age,fm_pension_age,fm_children]
           dsno += 1
           v = glm(
             Term( target ) ~ terms,
@@ -195,7 +199,13 @@ function create_all_disability_regressions( ;
           push!( main_out, v )
           probkey = Symbol( "$(target)_prob" )
           ds[!, probkey] = predict( v )
-          dname = dsno == 1 ? "working_age" : "pensioners"
+          dname = if dsno == 1 
+            "working_age" 
+          elseif dsno == 2 
+            "pensioners"
+          elseif dsno == 3
+            "children"
+          end
           make_candidates( output_dir, ds, target, dname, probkey )
         end
   end
@@ -207,8 +217,9 @@ function create_all_disability_regressions( ;
   make_candidates( output_dir, dspp, :any_carers, "all_adults", :any_carers_prob )
   #=
   We have no child receips so we can't regress...
-  So just make up a score
+  So just make up a score. FIXME can do better with 
   =#
   sickkids = sort( fm_children[fm_children.region.=="Scotland",[:data_year,:hid,:pid,:weight, :dis_score ]],:dis_score, rev=true )
   CSV.write( joinpath( output_dir, "child_disabilities_ranked.tab"), sickkids; delim='\t' )
+  return fm
 end
