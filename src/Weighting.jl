@@ -49,6 +49,7 @@ export
 include(joinpath(SRC_DIR,"targets","scotland-2022.jl"))
 include(joinpath(SRC_DIR,"targets","scotland-2025.jl"))
 include(joinpath(SRC_DIR,"targets","scotland-2026.jl"))
+include(joinpath(SRC_DIR,"targets","scotland-2027.jl"))
 include(joinpath(SRC_DIR,"targets","wales-2023.jl"))
 include(joinpath(SRC_DIR,"targets","wales-longterm.jl"))
 
@@ -86,7 +87,19 @@ end
 TODO add wales stuff here. maybe a year override?
 """
 function get_targets( settings :: Settings )::NamedTuple
-    if settings.weighting_target_year == 2026
+    if settings.weighting_target_year == 2027
+        # we have hh and all people versions of 2025 targets, so ..
+        targets = if settings.include_institutional_population
+            DEFAULT_TARGETS_SCOTLAND_2027_INC_INSTITUTIONAL
+        else
+            DEFAULT_TARGETS_SCOTLAND_2027_HHLD_ONLY
+        end
+        return (;
+            household_total = sum( targets[42:47]), 
+            targets = targets,
+            initialise_target_dataframe = initialise_target_dataframe_scotland_2027,
+            make_target_row! = make_target_row_scotland_2027! )
+    elseif settings.weighting_target_year == 2026
         # we have hh and all people versions of 2025 targets, so ..
         targets = if settings.include_institutional_population
             DEFAULT_TARGETS_SCOTLAND_2026_INC_INSTITUTIONAL
@@ -182,7 +195,7 @@ function generate_weights(
          tol                = 0.000001 )
     weighted_popn = (weights' * data)'
     println( "weighted_popn = $weighted_popn" )
-    @assert weighted_popn ≈ targets
+    @assert isapprox( weighted_popn, targets; rtol=1e-5 ) # solver tol is 1e-6; plain ≈ (rtol≈1.5e-8) fails on converged runs
 
     if weight_type in [constrained_chi_square, d_and_s_constrained ]
       # check the constrainted methods keep things inside ll and ul

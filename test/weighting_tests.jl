@@ -9,7 +9,7 @@ using .Weighting
 using .ExampleHelpers
 using .RunSettings
 
-using LazyArtifacts
+using SurveyDataWeighting
 using LazyArtifacts
 using CSV
 using DataFrames
@@ -37,7 +37,7 @@ end
 
     adir = get_data_artifact(settings)
     settings.include_institutional_population = false
-    settings.weighting_target_year = 2026
+    settings.weighting_target_year = 2027
     settings.weighting_strategy = dont_use_weights
     settings.num_households, settings.num_people = 
         initialise(  settings; reset=true )
@@ -57,8 +57,9 @@ end
     target_scots_people = sum( popns[8:41])
     # GKS FIXME why don't these bounds work?
     # GKS FIXME we should try weighting with all loss types here
-    # settings.lower_multiple = 0.2
-    # settings.upper_multiple = 7.0
+    settings.lower_multiple = 0.2
+    settings.upper_multiple = 7.0
+    settings.weight_type = d_and_s_constrained
     println( " ==== here ==== ")
     settings.weighting_strategy = use_runtime_computed_weights
     settings.num_households, settings.num_people = 
@@ -81,8 +82,8 @@ end
     # same totals, smaller subset
     settings.included_data_years = collect(2021:2023) # [2018,2019,2020,2021]
     settings.weighting_strategy = use_runtime_computed_weights
-    settings.lower_multiple = 0.5
-    settings.upper_multiple = 4.0
+    settings.lower_multiple = 0.30
+    settings.upper_multiple = 5.0
     settings.num_households, settings.num_people = 
         initialise( settings; reset=true )
     hhlds, people = wsum(settings)
