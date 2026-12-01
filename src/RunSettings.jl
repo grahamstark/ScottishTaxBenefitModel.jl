@@ -178,6 +178,9 @@ module RunSettings
         skiplist = @load_preference( "skiplist", "")
         do_local_run :: Bool  = @load_preference( "do_local_run", false )
         ccode :: Symbol = Symbol(@load_preference( "ccode", "" ))
+        # local runs only: scale private renters' rents by PSR council x size relativities
+        do_local_rent_scaling :: Bool = @load_preference( "do_local_rent_scaling", false )
+        local_rent_relativities_file :: String = @load_preference( "local_rent_relativities_file", "" )
         annual_rent_to_house_price_multiple = @load_preference( "annual_rent_to_house_price_multiple", 20.0 )
         included_data_years = @load_preference( "included_data_years", Int[] )
         legal_aid_costs_strategy :: LegalAidCostsStrategy = eval(Symbol(@load_preference( "legal_aid_costs_strategy", la_individual_costs )))

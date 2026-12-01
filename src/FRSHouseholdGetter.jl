@@ -333,6 +333,17 @@ module FRSHouseholdGetter
             WeightingData.set_weight!( MODEL_HOUSEHOLDS.hhlds[hno], settings )
             WeightingData.update_local_incomes!( MODEL_HOUSEHOLDS.hhlds[hno], settings )
         end
+        # Rents need a second pass: the council-weighted mean needs every weight set first.
+        # The Scotland means come from the backup, which holds national weights and unscaled rents.
+        # Call restore() before each council (as the local run scripts do) or rents compound.
+        if settings.do_local_rent_scaling
+            scot_means = WeightingData.private_rent_means( BACKUP_HOUSEHOLDS.hhlds )
+            la_means = WeightingData.private_rent_means( MODEL_HOUSEHOLDS.hhlds )
+            factors = WeightingData.local_rent_factors( settings, scot_means, la_means )
+            for hno in eachindex(MODEL_HOUSEHOLDS.hhlds)
+                WeightingData.update_local_rent!( MODEL_HOUSEHOLDS.hhlds[hno], factors )
+            end
+        end
         fill_in_deciles!(settings)
     end
 
