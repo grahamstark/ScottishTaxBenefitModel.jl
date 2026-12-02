@@ -41,9 +41,6 @@ using .RunSettings: Settings
 
 using .STBParameters
 
-using .IncomeTaxCalculations: 
-    calc_income_tax!
-
 using .Definitions
  
 using .Intermediate: 

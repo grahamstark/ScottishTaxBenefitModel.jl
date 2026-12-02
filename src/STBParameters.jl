@@ -356,6 +356,11 @@ end
     dividend_income = deepcopy(DIVIDEND_INCOME)
     property_income = deepcopy(PROPERTY_INCOME)
 
+    #
+    # new pensioner allowance. See: 
+    #
+    pensioner_allowance :: RT = 0.0
+    pensioner_allowance_withdrawal_rate :: RT = 0.0
     mca_date = MCA_DATE
 
 end
@@ -364,6 +369,8 @@ function annualise!( it :: IncomeTaxSys; wpy = WEEKS_PER_YEAR, wpm=WEEKS_PER_MON
     it.non_savings_rates .*= 100.0
     it.savings_rates .*= 100.0
     it.dividend_rates .*= 100.0
+    it.pensioner_allowance_withdrawal_rate *= 100.0
+    it.pensioner_allowance *= wpy
     it.personal_allowance_withdrawal_rate *= 100.0
     it.non_savings_thresholds .*= wpy
     it.savings_thresholds .*= wpy
@@ -394,6 +401,8 @@ end
 
 function weeklyise!( it :: IncomeTaxSys; wpm=WEEKS_PER_MONTH, wpy=WEEKS_PER_YEAR )
 
+    it.pensioner_allowance_withdrawal_rate /= 100.0
+    it.pensioner_allowance /= wpy
     it.non_savings_rates ./= 100.0
     it.savings_rates ./= 100.0
     it.dividend_rates ./= 100.0
@@ -548,6 +557,24 @@ function weeklyise!( ni :: NationalInsuranceSys; wpm=WEEKS_PER_MONTH, wpy=WEEKS_
     ni.class_2_threshold /= wpy
     ni.class_4_rates ./= 100.0
     ni.class_4_bands ./= wpy
+end
+
+@with_kw mutable struct HouseholdEnergyPayment{RT<:Real}
+    amount :: RT = 0.0
+    qualifying_ct_bands = Set{CT_Band}()
+    passported_bens = IncomeSet()
+end
+
+@with_kw mutable struct OtherBenefits{RT<:Real}
+    hep :: HouseholdEnergyPayment{RT}()
+end
+
+function weeklyise!( othben :: OtherBenefits; wpy=WEEKS_PER_YEAR )
+    othben.hep.amount /= wpy
+end
+
+function annualise!( othben :: OtherBenefits; wpy=WEEKS_PER_YEAR )
+    othben.hep.amount *= wpy
 end
 
 @with_kw mutable struct PersonalAllowances{ RT<:Real }
@@ -1260,6 +1287,7 @@ include( "other_scottish_benefits.jl")
     legalaid = ScottishLegalAidSys{RT}()
     scottish_adjustments = ScottishAdjustments()
     other_scottish_benefits = OtherScottishBenefits{RT}()
+    other_benefits = OtherBenefits{RT}()
 end
 
 """
@@ -1362,7 +1390,8 @@ function weeklyise!( tb :: TaxBenefitSystem; wpm=WEEKS_PER_MONTH, wpy=WEEKS_PER_
     weeklyise!( tb.indirect; wpm=wpm, wpy=wpy )
     weeklyise!( tb.adjustments )
     weeklyise!( tb.legalaid )
-    weeklyise!( tb.other_scottish_benefits; wpm=wpm, wpy=wpy )    
+    weeklyise!( tb.other_scottish_benefits; wpm=wpm, wpy=wpy )  
+    weeklyise!( tb.other_benefits, wpy=wpy)
 end
 
 include( "$(MODEL_PARAMS_DIR)/sys_2019_20_ruk.jl")
@@ -1384,6 +1413,7 @@ include( "$(MODEL_PARAMS_DIR)/sys_2025_26_ruk.jl")
 include( "$(MODEL_PARAMS_DIR)/sys_2025_26_scotland.jl")
 include( "$(MODEL_PARAMS_DIR)/sys_2026_27_ruk.jl")
 include( "$(MODEL_PARAMS_DIR)/sys_2026_27_scotland.jl")
+include( "$(MODEL_PARAMS_DIR)/sys_2027_28_ruk.jl")
 
 """
 return the full system for the given date, weeklyised
@@ -1449,6 +1479,11 @@ function get_default_system_for_date(
         load_sys_2026_27_ruk!( sys )
         if scotland 
             load_sys_2026_27_scotland!( sys )
+        end
+    elseif date in fy(2027)
+        load_sys_2027_28_ruk!( sys )
+        if scotland 
+            load_sys_2027_28_scotland!( sys )
         end
     else
         error( "system for $date hasn't been created yet")

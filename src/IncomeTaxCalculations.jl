@@ -22,7 +22,9 @@ using .ModelHousehold:
     Person
 
 using .STBParameters: 
-    IncomeTaxSys
+    IncomeTaxSys,
+    AgeLimits,
+    reached_state_pension_age
 
 using .GeneralTaxComponents: 
     RateBands, 
@@ -77,10 +79,20 @@ function old_enough_for_mca(
     (model_run_date - Year(age)) < sys.mca_date
 end
 
-function calculate_allowance( pers::Person, sys :: IncomeTaxSys ) :: Real
+function calculate_allowance( 
+    pers::Person, 
+    sys :: IncomeTaxSys, 
+    total_income::Real,
+    age_limits :: AgeLimits )::Real
     allowance = sys.personal_allowance
     if pers.registered_blind
         allowance += sys.blind_persons_allowance
+    end    
+    penallow = 0.0
+    if reached_state_pension_age( age_limits, pers.age, pers.sex )
+        pwithdraw = sys.pensioner_allowance_withdrawal_rate * max(0.0, total_income - sys.pensioner_allowance)
+        penallow = max(0.0, sys.pensioner_allowance-pwithdraw)
+        allowance += penallow
     end
     allowance
 end
@@ -223,6 +235,7 @@ function calc_income_tax!(
     pres   :: IndividualResult{T},
     pers   :: Person{T},
     sys    :: IncomeTaxSys{T},
+    age_limits :: AgeLimits,
     spouse_transfer = zero(T) ) where T <: Real
     if sys.abolished
         return;
@@ -239,7 +252,7 @@ function calc_income_tax!(
         non_savings_income += property_income
         property_income = 0.0
     end
-    allowance = calculate_allowance( pers, sys )
+    allowance = calculate_allowance( pers, sys, total_income, age_limits )
     adjusted_net_income = total_income
     # @show total_income non_savings_income savings_income dividends_income property_income 
     calculate_pension_taxation!( pres, sys, total_income )
@@ -480,10 +493,11 @@ function calc_income_tax!(
     bres   :: BenefitUnitResult,
     head   :: Person,
     spouse :: Union{Nothing, Person},
-    sys    :: IncomeTaxSys )
+    sys    :: IncomeTaxSys,
+    age_limits :: AgeLimits )
     # println( "## calc_income_tax! (main routine) head.\n")
     hdres = bres.pers[head.pid]
-    calc_income_tax!( hdres, head, sys )
+    calc_income_tax!( hdres, head, sys, age_limits )
     # FIXME the transferable stuff here
     # is not quite right as you can elect to transfer more than
     # the surplus allowance in some cases.
@@ -492,7 +506,7 @@ function calc_income_tax!(
     if spouse !== nothing
         # println( "## calc_income_tax! Spouse calc.\n")
         spres = bres.pers[spouse.pid]
-        calc_income_tax!( spres, spouse, sys )
+        calc_income_tax!( spres, spouse, sys, age_limits )
         # This is not quite right - you can't claim the
         # MCA AND transfer an allowance. We're assuming
         # always MCA first (I think it's always more valuable?)
@@ -518,11 +532,11 @@ function calc_income_tax!(
         if spres.it.mca == 0.0 == hdres.it.mca
             if allowed_to_transfer_allowance( sys, from=spres.it, to=hdres.it )
                 transferable_allow = min( spres.it.unused_allowance, sys.marriage_allowance )
-                calc_income_tax!( hdres, head, sys, transferable_allow )
+                calc_income_tax!( hdres, head, sys, age_limits, transferable_allow )
                 hdres.it.transferred_allowance = transferable_allow
             elseif allowed_to_transfer_allowance( sys, from=hdres.it, to=spres.it )
                 transferable_allow = min( hdres.it.unused_allowance, sys.marriage_allowance )
-                calc_income_tax!( spres, spouse, sys, transferable_allow )
+                calc_income_tax!( spres, spouse, sys, age_limits, transferable_allow )
                 spres.it.transferred_allowance = transferable_allow
             end
         end

@@ -519,13 +519,15 @@ run_full_tests = IS_LOCAL # && false
                     hres.bus[buno],
                     head,
                     spouse,
-                    sys.it )
+                    sys.it,
+                    sys.age_limits )
                 for chno in bus[buno].children
                     child = bus[buno].people[chno]
                     calc_income_tax!(
                         hres.bus[buno].pers[child.pid],
                         child,
-                        sys.it )
+                        sys.it,
+                        sys.age_limits )
                 end  # child loop
             end # bus loop
             calc_post_tax_non_means_tested!( 

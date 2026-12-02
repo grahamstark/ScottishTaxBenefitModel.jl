@@ -44,9 +44,6 @@ using .DataSummariser
 
 using .STBParameters
 
-using .IncomeTaxCalculations: 
-    calc_income_tax!
-
 using .Definitions
 using .Definitions:WEEKS_PER_YEAR
  

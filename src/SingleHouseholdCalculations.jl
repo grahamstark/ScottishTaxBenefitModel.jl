@@ -139,13 +139,15 @@ function do_one_calc(
             hres.bus[buno],
             head,
             spouse,
-            sys.it )
+            sys.it,
+            sys.age_limits )
         for chno in bu.children
             child = bu.people[chno]
             calc_income_tax!(
                 hres.bus[buno].pers[child.pid],    
                 child,
-                sys.it )
+                sys.it,
+                sys.age_limits )
         end
         for (pid,pers) in bu.people
             if pers.age >= 16 # must be 16+

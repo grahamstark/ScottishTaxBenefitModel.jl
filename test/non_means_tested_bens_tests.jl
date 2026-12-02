@@ -72,8 +72,12 @@ using .RunSettings
 using .Definitions
 using Dates
 
+
+
+
 ## FIXME don't need both
 sys = get_system( year=2019, scotland=true )
+
 ruksys = get_system( year=2019, scotland=false )
 itsys_scot = get_default_it_system( year=2019, scotland=true )
 
@@ -104,7 +108,8 @@ itsys_scot = get_default_it_system( year=2019, scotland=true )
         bures,
         head,
         nothing,
-        itsys_scot )
+        itsys_scot,
+        sys.age_limits )
 
     calc_child_benefit!( bures, bu, cb )
     @test bures.pers[hp].income[guardians_allowance] == 17.20
@@ -118,7 +123,8 @@ itsys_scot = get_default_it_system( year=2019, scotland=true )
         bures,
         head,
         nothing,
-        itsys_scot )
+        itsys_scot,
+        sys.age_limits )
 
     calc_child_benefit!( bures, bu, cb )
     @test bures.pers[hp].income[guardians_allowance] == 17.20
@@ -211,7 +217,8 @@ end
         bures,
         head,
         nothing,
-        itsys_scot )
+        itsys_scot,
+        sys.age_limits )
     pres = bures.pers[hp]    
     c = calc_carers_allowance( head, pres, care )
     @test c ≈ 66.15
@@ -222,7 +229,8 @@ end
         bures,
         head,
         nothing,
-        itsys_scot )
+        itsys_scot,
+        sys.age_limits )
     pres = bures.pers[hp]    
     c = calc_carers_allowance( head, pres, care )
     @test c == 0.0

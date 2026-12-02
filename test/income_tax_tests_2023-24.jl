@@ -35,6 +35,8 @@ using .Incomes
 using .ExampleHelpers
 using .RunSettings
 
+const AGE_LIMITS = STBParameters.AgeLimits()
+
 function get_tax(; scotland = false ) :: IncomeTaxSys
     it = get_default_it_system( year=2019, scotland=scotland, weekly=false )
     it.non_savings_rates ./= 100.0
@@ -73,13 +75,13 @@ end
     for i in 1:ntests
         prsc = IndividualResult{Float64}()
         prsc.income[wages] = income[i]
-        calc_income_tax!( prsc, pers, itsys_scot )
+        calc_income_tax!( prsc, pers, itsys_scot, AGE_LIMITS )
         println( "Scotland $i : calculated $(prsc.income[income_tax]) expected $(taxes_scotland[i])")
         @test prsc.income[income_tax] ≈ taxes_scotland[i]
         pruk = IndividualResult{Float64}()
         pruk.income[wages] = income[i]
         
-        calc_income_tax!( pruk, pers, itsys_ruk )
+        calc_income_tax!( pruk, pers, itsys_ruk, AGE_LIMITS )
         println( "rUK $i : calculated $(prsc.income[income_tax]) expected $(taxes_ruk[i])")
         @test pruk.income[income_tax]  ≈ taxes_ruk[i]
         println( ruk.people[RUK_PERSON].income )
@@ -101,7 +103,7 @@ end # example 1
         pruk = IndividualResult{Float64}()
         pruk.income[wages] = income[i]
         println( "case $i income = $(income[i])")
-        calc_income_tax!( pruk, pers, itsys_ruk )
+        calc_income_tax!( pruk, pers, itsys_ruk, AGE_LIMITS )
         @test pruk.it.personal_savings_allowance == psa[i]
     end
 end # example 2
@@ -120,14 +122,14 @@ end # example 2
     prsc.income[self_employment_income] = 40_000.00
     prsc.income[bank_interest] = 1_250.00
 
-    calc_income_tax!( prsc, pers, itsys_scot )
+    calc_income_tax!( prsc, pers, itsys_scot, AGE_LIMITS )
     #
     @test prsc.income[income_tax] ≈ tax_due_scotland
 
     pruk = IndividualResult{Float64}()
     pruk.income[self_employment_income] = 40_000.00
     pruk.income[bank_interest] = 1_250.00
-    calc_income_tax!( pruk, pers, itsys_ruk )
+    calc_income_tax!( pruk, pers, itsys_ruk, AGE_LIMITS )
     tax_due_ruk = 5_550.00
     @test pruk.income[income_tax] ≈ tax_due_ruk
 end # example 3
@@ -144,13 +146,13 @@ end # example 3
     prsc = IndividualResult{Float64}()
     prsc.income[property_income] = 16_700.00
     prsc.income[bank_interest] = 1_100.00
-    calc_income_tax!( prsc, pers, itsys_scot )
+    calc_income_tax!( prsc, pers, itsys_scot, AGE_LIMITS )
     @test prsc.income[income_tax] ≈ tax_due_scotland
     pruk = IndividualResult{Float64}()
     pruk.income[property_income] = 16_700.00
     pruk.income[bank_interest] = 1_100.00
 
-    calc_income_tax!( pruk, pers, itsys_ruk )
+    calc_income_tax!( pruk, pers, itsys_ruk, AGE_LIMITS )
     @test pruk.income[income_tax] ≈ tax_due_ruk
 end # example 4
 
@@ -165,13 +167,13 @@ end # example 4
     prsc = IndividualResult{Float64}()
     prsc.income[self_employment_income] = 58_850.00
     prsc.income[bank_interest] = 980.00
-    calc_income_tax!( prsc, pers, itsys_scot )
+    calc_income_tax!( prsc, pers, itsys_scot, AGE_LIMITS )
     @test prsc.income[income_tax] ≈ tax_due_scotland
     pruk = IndividualResult{Float64}()
     pruk.income[self_employment_income] = 58_850.00
     pruk.income[bank_interest] = 980.00
 
-    calc_income_tax!( pruk, pers, itsys_ruk )
+    calc_income_tax!( pruk, pers, itsys_ruk, AGE_LIMITS )
     @test pruk.income[income_tax] ≈ tax_due_ruk
 end # example 5
 
@@ -187,12 +189,12 @@ end # example 5
     prsc = IndividualResult{Float64}()
     prsc.income[self_employment_income] = 240_235.00
     prsc.income[bank_interest] = 1_600.00
-    calc_income_tax!( prsc, pers, itsys_scot )
+    calc_income_tax!( prsc, pers, itsys_scot, AGE_LIMITS )
     @test prsc.income[income_tax]  ≈ tax_due_scotland
     pruk = IndividualResult{Float64}()
     pruk.income[self_employment_income] = 240_235.00
     pruk.income[bank_interest] = 1_600.00
-    calc_income_tax!( pruk, pers, itsys_ruk )
+    calc_income_tax!( pruk, pers, itsys_ruk, AGE_LIMITS )
     @test pruk.income[income_tax]  ≈ tax_due_ruk
 end # example 6
 
@@ -210,12 +212,12 @@ end # example 6
     
     prsc = IndividualResult{Float64}()
     prsc.income = map_incomes( pers )
-    calc_income_tax!( prsc, pers, itsys_scot )
+    calc_income_tax!( prsc, pers, itsys_scot, AGE_LIMITS )
     @test prsc.income[income_tax] ≈ tax_due_ruk
     
     pruk = IndividualResult{Float64}()
     pruk.income = map_incomes( pers )
-    calc_income_tax!( pruk, pers, itsys_ruk )
+    calc_income_tax!( pruk, pers, itsys_ruk, AGE_LIMITS )
     @test pruk.income[income_tax] ≈ tax_due_ruk
 
 end # example 7
@@ -238,12 +240,12 @@ end # example 7
 
     prsc = IndividualResult{Float64}()
     prsc.income = map_incomes( pers )
-    calc_income_tax!( prsc, pers, itsys_scot )
+    calc_income_tax!( prsc, pers, itsys_scot, AGE_LIMITS )
     @test prsc.income[income_tax] ≈ tax_due_scotland
     
     pruk = IndividualResult{Float64}()
     pruk.income = map_incomes( pers )
-    calc_income_tax!( pruk, pers, itsys_ruk )
+    calc_income_tax!( pruk, pers, itsys_ruk, AGE_LIMITS )
     @test pruk.income[income_tax] ≈ tax_due_ruk
 
 end # example 8
@@ -261,12 +263,12 @@ end # example 8
     tax_due_scotland = 1_050.00-20.49
     prsc = IndividualResult{Float64}()
     prsc.income = map_incomes( pers )
-    calc_income_tax!( prsc, pers, itsys_scot )
+    calc_income_tax!( prsc, pers, itsys_scot, AGE_LIMITS )
     @test prsc.income[income_tax] ≈ tax_due_scotland
 
     pruk = IndividualResult{Float64}()
     pruk.income = map_incomes( pers )
-    calc_income_tax!( pruk, pers, itsys_ruk )
+    calc_income_tax!( pruk, pers, itsys_ruk, AGE_LIMITS )
     @test pruk.income[income_tax] ≈ tax_due_ruk
 end # example 9
 
@@ -282,14 +284,14 @@ end # example 9
     tax_due_ruk = 33_812.00
     pruk = IndividualResult{Float64}()
     pruk.income = map_incomes( pers )
-    calc_income_tax!( pruk, pers, itsys_ruk )
+    calc_income_tax!( pruk, pers, itsys_ruk, AGE_LIMITS )
 
     @test pruk.income[income_tax] ≈ tax_due_ruk
     pers.income[self_employment_income] += 100.0
 
     pruk = IndividualResult{Float64}()
     pruk.income = map_incomes( pers )
-    calc_income_tax!( pruk, pers, itsys_ruk )
+    calc_income_tax!( pruk, pers, itsys_ruk, AGE_LIMITS )
     tax_due_ruk = 33_812.00+60.0
     @test pruk.income[income_tax] ≈ tax_due_ruk
 
@@ -311,7 +313,7 @@ end # example1 ch3
     spouse_tax_due_ruk = 1_258.0
     bu = make_benefit_unit( PeopleArray([head,spouse]), head.pid, spouse.pid ) 
     bruk = init_benefit_unit_result( bu )
-    calc_income_tax!( bruk, head, spouse, itsys_ruk )
+    calc_income_tax!( bruk, head, spouse, itsys_ruk, AGE_LIMITS )
     println( bruk )
     println( "HEAD\n$(inctostr(bruk.pers[head.pid].income ))")
     println( bruk.pers[head.pid].it)
@@ -330,7 +332,7 @@ end # example 2 ch3
     pers.registered_blind = true
     bu = make_benefit_unit( PeopleArray([pers]), pers.pid, BigInt(-1) ) 
     bruk = init_benefit_unit_result( bu )    
-    result = calc_income_tax!( bruk, pers, nothing, itsys_ruk )
+    result = calc_income_tax!( bruk, pers, nothing, itsys_ruk, AGE_LIMITS )
     @test bruk.pers[pers.pid].it.allowance ≈ 
         itsys_ruk.personal_allowance + itsys_ruk.blind_persons_allowance
     # test that tax is 2450xmr
@@ -360,8 +362,8 @@ end
         spouse.age = spouse_ages[i]
         bruk = init_benefit_unit_result( bu )    
         brscot = init_benefit_unit_result( bu )    
-        calc_income_tax!( bruk, head, spouse, itsys_ruk )
-        calc_income_tax!( brscot, head, spouse, itsys_scot )
+        calc_income_tax!( bruk, head, spouse, itsys_ruk, AGE_LIMITS )
+        calc_income_tax!( brscot, head, spouse, itsys_scot, AGE_LIMITS )
         if i == 1
             @test bruk.pers[head.pid].it.mca ≈ 891.50 ≈ 
                 brscot.pers[head.pid].it.mca
@@ -402,8 +404,8 @@ end
     bruk = init_benefit_unit_result( bu )    
     brscot = init_benefit_unit_result( bu )    
 
-    calc_income_tax!( bruk, alana, nothing, itsys_ruk );
-    calc_income_tax!( brscot, alana, nothing, itsys_scot );
+    calc_income_tax!( bruk, alana, nothing, itsys_ruk, AGE_LIMITS );
+    calc_income_tax!( brscot, alana, nothing, itsys_scot, AGE_LIMITS );
     @test bruk.pers[alana.pid].it.pension_relief_at_source ≈ 960.0
     @test bruk.pers[alana.pid].it.pension_eligible_for_relief ≈ 400.0*12*0.8
     @test brscot.pers[alana.pid].it.non_savings_thresholds[1] ≈ itsys_scot.non_savings_thresholds[1]+400.0*12
@@ -425,16 +427,16 @@ end
     bu = make_benefit_unit( PeopleArray([gordon]),gordon.pid, BigInt(-1)) 
     bruk = init_benefit_unit_result( bu )  
     brscot = init_benefit_unit_result( bu )
-    calc_income_tax!( bruk, gordon, nothing, itsys_ruk )
-    calc_income_tax!( brscot, gordon, nothing, itsys_scot )
+    calc_income_tax!( bruk, gordon, nothing, itsys_ruk, AGE_LIMITS )
+    calc_income_tax!( brscot, gordon, nothing, itsys_scot, AGE_LIMITS )
     @test bruk.pers[gordon.pid].it.pension_eligible_for_relief ≈ 27_800.0
     @test brscot.pers[gordon.pid].it.pension_eligible_for_relief ≈ 27_800.0
     gordon.income[self_employment_income] = 2_500.0
     gordon.income[employee_pension_contributions] =  27_800.00 # net contribs per month; expressed gross in example
     bruk = init_benefit_unit_result( bu )  
     brscot = init_benefit_unit_result( bu )
-    calc_income_tax!( bruk, gordon, nothing, itsys_ruk )
-    calc_income_tax!( brscot, gordon, nothing, itsys_scot )
+    calc_income_tax!( bruk, gordon, nothing, itsys_ruk, AGE_LIMITS )
+    calc_income_tax!( brscot, gordon, nothing, itsys_scot, AGE_LIMITS )
     @test bruk.pers[gordon.pid].it.pension_eligible_for_relief ≈ 3_600.0
     @test brscot.pers[gordon.pid].it.pension_eligible_for_relief ≈ 3_600.0
 end
@@ -456,17 +458,17 @@ end
     bruk = init_benefit_unit_result( bu )    
     brscot = init_benefit_unit_result( bu )    
 
-    calc_income_tax!( bruk, gordon, nothing, itsys_ruk );
+    calc_income_tax!( bruk, gordon, nothing, itsys_ruk, AGE_LIMITS );
     @test bruk.pers[gordon.pid].it.pension_eligible_for_relief ≈ 40_000
 
     gordon.income[self_employment_income] = 300_000.0
     bruk = init_benefit_unit_result( bu )    
-    calc_income_tax!( bruk, gordon, nothing, itsys_ruk );
+    calc_income_tax!( bruk, gordon, nothing, itsys_ruk, AGE_LIMITS );
     @test bruk.pers[gordon.pid].it.pension_eligible_for_relief ≈ 10_000
 
     gordon.income[self_employment_income] = 150_000.0
     bruk = init_benefit_unit_result( Float64, bu )    
-    res_uk = calc_income_tax!( bruk, gordon, nothing, itsys_ruk );
+    res_uk = calc_income_tax!( bruk, gordon, nothing, itsys_ruk, AGE_LIMITS );
     # tapering thing seems really weird - this is approximarely right
     @test bruk.pers[gordon.pid].it.pension_eligible_for_relief ≈ 40_000
 
@@ -474,7 +476,7 @@ end
     gordon.income[self_employment_income] = 180_000.0
     gordon.income[employer_pension_contributions] =  14_400.00 # net contribs per month; expressed gross in example
     bruk = init_benefit_unit_result( bu )        
-    calc_income_tax!( bruk, gordon, nothing, itsys_ruk );
+    calc_income_tax!( bruk, gordon, nothing, itsys_ruk, AGE_LIMITS );
     @test bruk.pers[gordon.pid].income[income_tax] ≈ 61_500.0
 
 end
@@ -524,18 +526,21 @@ end
                 bures,
                 head,
                 spouse,
-                itsys_scot )
+                itsys_scot,
+                AGE_LIMITS )
             calc_income_tax!(
                 bures,
                 head,
                 spouse,
-                it2 )
+                it2,
+                AGE_LIMITS )
                 for chno in bu.children
                 child = bu.people[chno]
                 calc_income_tax!(
                     bures.pers[child.pid],
                     child,
-                    itsys_scot )
+                    itsys_scot,
+                    AGE_LIMITS )
             end  # child loop
         end # bus loop
     end # hhld loop
