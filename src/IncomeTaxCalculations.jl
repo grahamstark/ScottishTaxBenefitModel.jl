@@ -90,7 +90,8 @@ function calculate_allowance(
     end    
     penallow = 0.0
     if reached_state_pension_age( age_limits, pers.age, pers.sex )
-        pwithdraw = sys.pensioner_allowance_withdrawal_rate * max(0.0, total_income - sys.pensioner_allowance)
+        # FIXME simplify
+        pwithdraw = sys.pensioner_allowance_withdrawal_rate * max(0.0, total_income - (sys.pensioner_allowance+allowance))
         penallow = max(0.0, sys.pensioner_allowance-pwithdraw)
         allowance += penallow
     end
