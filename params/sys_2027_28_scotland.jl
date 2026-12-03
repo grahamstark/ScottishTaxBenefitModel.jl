@@ -1,13 +1,8 @@
 """
- SCOTLAND 2025/6
-
- Sources:
- IT: https://www.gov.scot/publications/scottish-income-tax-2025-26-factsheet/
- CT: https://www.gov.scot/publications/council-tax-datasets/
- BRMA: https://www.gov.scot/publications/local-housing-allowance-rates-2024-2025/
- Benefits: https://bprcdn.parliament.scot/published/2024/3/14/6f58227d-21aa-4016-91e6-f3d0bb29962d/SB%2024-15.pdf
+SCOTLAND 2027/8
+FIXME THIS IS COMPLETELY UNCHANGED 03/12
 """
-function load_sys_2026_27_scotland!( sys :: TaxBenefitSystem{T} ) where T
+function load_sys_2027_28_scotland!( sys :: TaxBenefitSystem{T} ) where T
     sys.name = "Scottish System 2026/27"
     sys.it.non_savings_rates = T[
         19.0, # starter

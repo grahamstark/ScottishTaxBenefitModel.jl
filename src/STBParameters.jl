@@ -566,7 +566,7 @@ end
 end
 
 @with_kw mutable struct OtherBenefits{RT<:Real}
-    hep :: HouseholdEnergyPayment{RT}()
+    hep = HouseholdEnergyPayment{RT}()
 end
 
 function weeklyise!( othben :: OtherBenefits; wpy=WEEKS_PER_YEAR )
