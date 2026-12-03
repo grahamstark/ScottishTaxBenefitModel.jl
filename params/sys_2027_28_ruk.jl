@@ -369,7 +369,7 @@ function load_sys_2027_28_ruk!( sys :: TaxBenefitSystem{T} ) where T
   sys.it.pensioner_allowance = ceil(max(0.0,
     sys.nmt_bens.pensions.new_state_pension*52 - 
     sys.it.personal_allowance ))
-  sys.it.pensioner_allowance_withdrawal_rate = 1/3
+  sys.it.pensioner_allowance_withdrawal_rate = 100/3
 
 
   # Council Tax
