@@ -561,6 +561,7 @@ function weeklyise!( ni :: NationalInsuranceSys; wpm=WEEKS_PER_MONTH, wpy=WEEKS_
 end
 
 @with_kw mutable struct HouseholdEnergyPayment{RT<:Real}
+    abolished = true
     amount :: RT = 0.0
     qualifying_ct_bands = Set{CT_Band}()
     passported_bens = IncomeSet()

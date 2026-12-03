@@ -392,5 +392,11 @@ function load_sys_2027_28_ruk!( sys :: TaxBenefitSystem{T} ) where T
   sys.scottish_child_payment.abolished = false
   sys.scottish_child_payment.amounts = [40.0, 29.20, 0.0]  # ESTIMATE - see Scottish file
   sys.scottish_child_payment.maximum_ages = [0, 15, 99]
+
+  # NEW Household Energy Payments
+  sys.other_benefits.hep.abolished = false
+  sys.other_benefits.hep.amount = 100.0
+  sys.other_benefits.hep.qualifying_ct_bands = Set([Band_A,Band_B,Band_C,Band_D])
+  sys.other_benefits.hep.passported_bens = IncomeSet()
   
 end

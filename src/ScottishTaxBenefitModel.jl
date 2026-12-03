@@ -154,6 +154,9 @@ export CTR
 include( "LegalAidCalculations.jl")
 export LegalAidCalculations
 
+include( "CostOfLivingPayments.jl")
+export CostOfLivingPayments
+
 include("SingleHouseholdCalculations.jl" )
 export SingleHouseholdCalculations
 

@@ -50,6 +50,9 @@ using .IndirectTaxes: calc_indirect_tax!
 using .NationalInsuranceCalculations: 
     calculate_national_insurance!
 
+using .CostOfLivingPayments:
+    calc_household_energy_payment!
+
 using .Incomes
 
 using .Intermediate: 
@@ -236,6 +239,10 @@ function do_one_calc(
     if (hh.region == Scotland) && sys.scottish_adjustments.mitigate_bedroom_tax
         calc_bedroom_tax_mitigation!( hres, hh )
     end
+    if ! sys.other_benefits.hep.abolished
+        calc_household_energy_payment!( hres, hh, sys.other_benefits.hep )
+    end
+
     if ! sys.ubi.abolished
         make_ubi_post_adjustments!( hres, sys.ubi )
     end

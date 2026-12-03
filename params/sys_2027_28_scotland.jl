@@ -82,7 +82,10 @@ function load_sys_2027_28_scotland!( sys :: TaxBenefitSystem{T} ) where T
     sys.nmt_bens.winter_fuel.upper_age = 80
   
     # qualifying_benefits
-
+    sys.other_benefits.hep.abolished = true # till this afternoon ...
+    sys.other_benefits.hep.amount = 100.0
+    sys.other_benefits.hep.qualifying_ct_bands = Set([Band_A,Band_B,Band_C,Band_D])
+    sys.other_benefits.hep.passported_bens = IncomeSet()
 
 end
 
