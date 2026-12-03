@@ -60,8 +60,11 @@ function load_sys_2027_28_scotland!( sys :: TaxBenefitSystem{T} ) where T
 
     # here so it's always on 
     sys.scottish_child_payment.abolished = false
-    sys.scottish_child_payment.amounts = [28.20,0.0]
-    sys.scottish_child_payment.maximum_ages = [15,99]
+    # sys.scottish_child_payment.amounts = [28.20,0.0]
+    # sys.scottish_child_payment.maximum_ages = [15,99]
+    sys.scottish_child_payment.amounts = [40.0, 29.20, 0.0]  # ESTIMATE - see Scottish file
+    sys.scottish_child_payment.maximum_ages = [0, 15, 99]
+
     #
     # Renames to Scottish benefits.
     sys.nmt_bens.carers.slot = carer_support_payment
