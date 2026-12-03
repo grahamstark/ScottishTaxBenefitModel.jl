@@ -344,6 +344,7 @@ module Results
         
         personal_savings_allowance :: RT = 0.0
         personal_property_allowance :: RT = 0.0
+        pen_reduction :: RT = 0.0
     end
     
     @with_kw mutable struct IndividualResult{RT<:Real}

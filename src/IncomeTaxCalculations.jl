@@ -81,20 +81,11 @@ end
 
 function calculate_allowance( 
     pers::Person, 
-    sys :: IncomeTaxSys, 
-    total_income::Real,
-    age_limits :: AgeLimits )::Real
+    sys :: IncomeTaxSys )::Real
     allowance = sys.personal_allowance
     if pers.registered_blind
         allowance += sys.blind_persons_allowance
-    end    
-    penallow = 0.0
-    if reached_state_pension_age( age_limits, pers.age, pers.sex )
-        # FIXME simplify
-        pwithdraw = sys.pensioner_allowance_withdrawal_rate * max(0.0, total_income - (sys.pensioner_allowance+allowance))
-        penallow = max(0.0, sys.pensioner_allowance-pwithdraw)
-        allowance += penallow
-    end
+    end   
     allowance
 end
 
@@ -253,7 +244,7 @@ function calc_income_tax!(
         non_savings_income += property_income
         property_income = 0.0
     end
-    allowance = calculate_allowance( pers, sys, total_income, age_limits )
+    allowance = calculate_allowance( pers, sys )
     adjusted_net_income = total_income
     # @show total_income non_savings_income savings_income dividends_income property_income 
     calculate_pension_taxation!( pres, sys, total_income )
@@ -403,17 +394,48 @@ function calc_income_tax!(
             st += pt # subtract, really
             pt = 0.0
         end
-        # spare to divident tax
+        # spare to dividend tax
         if st < 0.0
             # assign any leftover to savings tax
             dt = max(0.0, dt+st) # subtract, really
             st = 0.0
         end
     end
-    
+    pen_reduction = 0.0
+    if reached_state_pension_age( age_limits, pers.age, pers.sex )
+        # FIXME simplify
+        brate = sys.non_savings_rates[sys.non_savings_basic_rate]
+        pen_reduction = brate * sys.pensioner_allowance
+        pexcess = total_income - (sys.pensioner_allowance + sys.personal_allowance)
+        if pexcess > 0
+            pen_reduction -= sys.pensioner_allowance_withdrawal_rate*pexcess
+            pen_reduction = max(0.0, pen_reduction )
+        end
+        total_tax = max( 0.0, total_tax - pen_reduction )
+        # assign pension reduction to non-savings - needed for Scottish income tax
+        nst -= pen_reduction
+        # FIXME dup of above
+        if nst < 0.0
+            # assign any leftover to savings tax
+            pt += nst # subtract, really
+            nst = 0.0
+        end
+        # spare to savings tax
+        if pt < 0.0 
+            st += pt # subtract, really
+            pt = 0.0
+        end
+        # spare to dividend tax
+        if st < 0.0
+            # assign any leftover to savings tax
+            dt = max(0.0, dt+st) # subtract, really
+            st = 0.0
+        end
+    end
     # total_tax -= pres.it.pension_relief_at_source 
     pres.income[income_tax] = nst + st + dt + pt
     
+    pres.it.pen_reduction = pen_reduction
     pres.it.taxable_income = taxable_income
     pres.it.allowance = allowance
     pres.it.total_income = total_income

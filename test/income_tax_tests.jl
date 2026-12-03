@@ -46,6 +46,7 @@ function rates_to_pct!( it :: IncomeTaxSys )
     it.mca_credit_rate /= 100.0
     it.mca_withdrawal_rate /= 100.0
     it.pension_contrib_withdrawal_rate /= 100.0
+    it.pensioner_allowance_withdrawal_rate /= 100.0 
 end
 
 function get_tax(; scotland = false ) :: IncomeTaxSys
@@ -652,6 +653,78 @@ end
     allowance,t3 = apply_allowance( allowance, 4_000 )
     @test t3 == 3_000
     @test allowance == 0
+end
+
+@testset "Pension Tax Allowance 2027/8" begin
+    #=
+    Replicates the worked examples in:
+    https://www.gov.uk/government/publications/pension-tax-allowance-explainer/pension-tax-allowance-explainer
+    (HMT, 28 Oct 2026). Rules as stated there:
+    * for people over State Pension age, from 2027/8;
+    * full allowance (worth up to £94 of tax) if total income <= £13,036.40
+      (the full new State Pension, 52 weeks);
+    * reduced by £1 for every £3 of income above £13,036.40, so gone at £13,319;
+    * for Scottish taxpayers it's valued at the 20% basic rate, not the 19% starter rate.
+    The page doesn't break incomes down exactly, so each case puts the income in
+    taxable non-savings sources (state or private pension; wages for Jonathan).
+    =#
+    names = ExampleHouseholdGetter.initialise( Settings() )
+    hh = ExampleHouseholdGetter.get_household( "mel_c2" )
+    pers = get_head( hh )
+    pers.age = 70 # comfortably over State Pension age
+
+    function tax_for( itsys, sources::Dict )
+        pers.income .= 0.0
+        for (k,v) in sources; pers.income[k] = v; end
+        pres = IndividualResult{Float64}()
+        pres.income = map_incomes( pers )
+        calc_income_tax!( pres, pers, itsys, AGE_LIMITS )
+        @show pres.it
+        pres.income[income_tax]
+    end
+
+    # (name, income sources, rUK tax payable per the explainer)
+    cases = [
+        ("Tom: below Personal Allowance",    Dict(state_pension=>10_300.0),                            0.0 ),
+        ("Steph: exactly full new SP",       Dict(state_pension=>13_036.40),                           0.0 ),
+        ("Anne: partial SP + small pension", Dict(state_pension=>11_000.0, private_pensions=>1_970.0), 0.0 ),
+        ("Nadia: above withdrawal range",    Dict(private_pensions=>13_400.0),                         166.0 )]
+
+    for scotland in [false, true]
+        sys = get_default_system_for_fin_year( 2027; scotland=scotland, autoweekly=false )
+        rates_to_pct!( sys.it )
+        @show sys.it.pensioner_allowance sys.it.pensioner_allowance_withdrawal_rate
+        where = scotland ? "Scotland" : "rUK"
+        r1 = scotland ? 0.19 : 0.20
+        for (name, sources, ruk_tax) in cases
+            t = tax_for( sys.it, sources )
+            println( "$where $name: tax $t" )
+            if ! scotland
+                @test t ≈ ruk_tax atol=0.01
+            elseif ruk_tax == 0.0
+                @test t ≈ 0.0 atol=0.01
+            else # Nadia in Scotland: no allowance; all £830 above the PA at 19%
+                @test t ≈ 0.19*(13_400-12_570) atol=0.01
+            end
+        end
+        # Jonathan: £13,186.40, inside the withdrawal range. Explainer: a "£44" allowance,
+        # i.e. £94 - (13,186.40-13,036.40)/3 = £44.00 (the model gets £43.60: it uses £467 and £13,037). Since the allowance is
+        # a reduction in tax, the reduction should be the same in Scotland.
+        t = tax_for( sys.it, Dict(wages=>13_186.40) )
+        gross = r1*(13_186.40-12_570)
+        println( "$where Jonathan: tax $t; reduction $(gross-t)" )
+        @test (gross - t) ≈ 44.0 atol=0.5
+        @show sys.it.pensioner_allowance sys.it.pensioner_allowance_withdrawal_rate
+        
+        # Fully withdrawn by £13,319 (page figure; 13,036.40 + 3×94 = 13,318.40)
+        t = tax_for( sys.it, Dict(wages=>13_320.0) )
+        @test t ≈ r1*(13_320-12_570) atol=0.01
+        # Under State Pension age: no allowance at all.
+        pers.age = 50
+        t = tax_for( sys.it, Dict(wages=>13_036.40) )
+        @test t ≈ r1*(13_036.40-12_570) atol=0.01
+        pers.age = 70
+    end
 end
 
 @testset "Run on actual Data" begin
