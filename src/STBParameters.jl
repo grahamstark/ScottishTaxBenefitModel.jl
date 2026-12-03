@@ -51,6 +51,7 @@ export AgeLimits,
     get_default_system_for_fin_year,
     get_minimum_wage,
     HoursLimits,
+    HouseholdEnergyPayment,
     HousingBenefits,
     HousingRestrictions,
     IncomeRules,
@@ -1414,6 +1415,7 @@ include( "$(MODEL_PARAMS_DIR)/sys_2025_26_scotland.jl")
 include( "$(MODEL_PARAMS_DIR)/sys_2026_27_ruk.jl")
 include( "$(MODEL_PARAMS_DIR)/sys_2026_27_scotland.jl")
 include( "$(MODEL_PARAMS_DIR)/sys_2027_28_ruk.jl")
+include( "$(MODEL_PARAMS_DIR)/sys_2027_28_scotland.jl")
 
 """
 return the full system for the given date, weeklyised

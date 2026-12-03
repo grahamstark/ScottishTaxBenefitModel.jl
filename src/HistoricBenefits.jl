@@ -213,8 +213,8 @@ function make_benefit_ratios!(
     # these seem to be usually imputed in the data. Find which one matches best.
     
     pers.pip_daily_living_type = no_pip
-    if incd[pip_daily_living] != 0  
-        v = incd[pip_daily_living]
+    if incd[pip_daily_living] != 0 || incd[adp_daily_living] != 0
+        v = incd[pip_daily_living]+ incd[adp_daily_living]
         matches = get_matches( v, finyear, :pip_daily_living_standard,  :pip_daily_living_enhanced )
         pers.pip_daily_living_type = matches[1] == 1 ? standard_pip : enhanced_pip
         if matches[2] > 1
@@ -223,8 +223,8 @@ function make_benefit_ratios!(
     end
 
     pers.pip_mobility_type = no_pip
-    if incd[pip_mobility] != 0  
-        v = incd[pip_mobility]
+    if incd[pip_mobility] != 0 || incd[adp_mobility] != 0
+        v = incd[pip_mobility] + incd[adp_mobility]
         matches = get_matches( v, finyear, :pip_mobility_standard, :pip_mobility_enhanced )
         pers.pip_mobility_type = matches[1] == 1 ? standard_pip : enhanced_pip
         if matches[2] > 1
@@ -233,8 +233,8 @@ function make_benefit_ratios!(
     end
     
     pers.dla_self_care_type = missing_lmh
-    if incd[dla_care] != 0  
-        v = incd[dla_care]        
+    if incd[dla_care] != 0 || incd[cdp_care] != 0
+        v = incd[dla_care] + incd[cdp_care]       
         matches = get_matches( v, finyear, 
             :dla_care_low, 
             :dla_care_mid, 
@@ -249,8 +249,8 @@ function make_benefit_ratios!(
     end
 
     pers.dla_mobility_type = missing_lmh
-    if incd[dla_mobility] != 0  
-        v = incd[dla_mobility] 
+    if incd[dla_mobility] != 0 || incd[cdp_mobility] != 0
+        v = incd[dla_mobility]  + incd[cdp_mobility]       
         matches = get_matches( v, finyear, 
             :dla_mobility_low, 
             :dla_mobility_high )
@@ -258,8 +258,8 @@ function make_benefit_ratios!(
     end
 
     pers.attendance_allowance_type = missing_lmh
-    if incd[attendance_allowance] != 0 
-        v = incd[attendance_allowance] 
+    if incd[attendance_allowance] != 0 || incd[pension_age_disability_payment] != 0
+        v = incd[attendance_allowance] + incd[pension_age_disability_payment]
         matches = get_matches( v, 
             finyear, 
             :attendance_allowance_low,
