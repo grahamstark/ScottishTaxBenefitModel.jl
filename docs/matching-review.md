@@ -100,3 +100,78 @@ Seed an explicit RNG, e.g. `MersenneTwister(…)`, and pass it through.
    - weighted wealth and spending distributions against WAS and LCF Scotland.
 4. Fix `create_was_matches` so all three artifacts can be rebuilt with one script. Delete the dead code.
 5. Add a small test per dataset: every `map_*` pair returns vectors of equal length over all codes present in the data. That would have caught most of section 3.
+
+---
+
+# Adding the new survey years (scan, 4 Dec 2026)
+
+I compared the newest files on disk with the years the code reads. I used the files themselves (headers, value counts) and the `dictionaries` schema (variable lists and codes, 2023 vs 2024 FRS, 2022 vs 2023 SHS).
+
+| Survey | Code reads now | Newest on disk | Verdict |
+|---|---|---|---|
+| FRS | build 2015–2023; model sample `[2019,2021,2022,2023]` | 2024/25 (`/mnt/data/frs/2024`) | Ready to add. No code changes needed. |
+| LCF | 2018–2022 (`load5lcfs`, hard-coded) | 2023 (`2324`), 2024 (`2425`) | Same structure; file names change. Add both. |
+| SHS | 2019–2022 (`create_shs(2019:2022)`) | 2023 (`2324`) | Same structure and codes. Add it. |
+| WAS | waves 1–5 + rounds 6–8 | round 8 (already in `WAS_WAVE_HH/PERS`) | **Nothing newer on disk.** Round 9 isn't there; `dictionaries` has WAS metadata only to wave 7, not round 8. |
+
+## FRS 2024/25
+
+- **Variables:** every variable the creation code reads (`HouseholdMappingFRS_Only.jl`, `frs_hbai_creation_libs.jl`, the `frs2425` combined file's JSA/ESA types and mortgage fields) exists in 2024/25.
+- **Code lists:** no code list changed between 2023/24 and 2024/25 for any variable present in both years, including the BENEFITS benefit codes.
+- **Already handled:**
+  - `INTDATE` changed from "m/d/yyyy" text to days since 1960 (`parse_frs_date`);
+  - the combined file is now `frs2425.tab`, which `create_data` names from the year;
+  - Incomes.jl already covers the FRS benefit codes up to 2024/25.
+- **Dropped in 2024/25, none used by the model:**
+  - the `month` variable in every table (a new `v1` appears);
+  - most council-tax detail in `househol` (`ctamt`, `ctannual`, `ctdisc`, …; `ctband` and `ctrebamt` remain);
+  - the **whole material-deprivation block in `benunit`** (178 variables: `addhol`, `cdep*`, `oa*`, `mdhh*`, …).
+
+  If you ever want material-deprivation outputs, 2024/25 can't provide them.
+- **Renamed:** `mntnprs1–9` → `mntnpr01–15` (maintenance), not used.
+- **Supporting data is already there:** `indexes.tab` runs to 2030 and `historic_benefits.csv` has 2024 and 2025 rates.
+- **Hard-coded years to change:**
+  - `scripts/create_full_artifacts_set.jl`: `DATA_YEARS = [2019,2021,2022,2023]` → probably `[2021,2022,2023,2024]` (a 4-year window), or keep 2019. Also `SCOTBEN_DATA_VERSION`.
+  - The same script's disability-regression input names (`model_households-2015-2023-…`).
+  - The example arguments in `create_frs_subsets.jl` / `create_data_to.jl` (`2015 2023` → `2015 2024`).
+  - `scripts/hbai-scotben-compares.jl` (2023 only). There's no HBAI 2024/25 on disk (`/mnt/data/hbai/2024-ed` runs to 2023/24), so validating 2024/25 against HBAI waits for that.
+- **After rebuilding:**
+  - rerun the 2027 weighting: the sample changes, so check the chi-square convergence (the disability row 49 problem may move);
+  - regenerate LA weights, wage relativities, disability regressions and legal-aid probabilities, as the script already does.
+
+## LCF 2023 and 2024
+
+- **Variables:** all 175 LCF variables used in `matching/LCF.jl` (matching fields and every COICOP/`b`/`p` spending code) exist in both new years.
+- **File names:**
+  - 2023: `dvhh_ukanon_v2_2023.tab`, `dvper_ukanon_202324_2023.tab`, `rawper_ukanon_final_2023.tab`.
+  - 2024: `dvhh_uk_anon_v3_2024.tab` (a `v2` sits beside it; **use v3**, the later release), `dvper_uk_anon_2024.tab`, `rawper_uk_anon_2024.tab`.
+
+  `load5lcfs` hard-codes five years. Worth turning into a year → files table and looping.
+- **Checked for 2022, 2023 and 2024:**
+  - the raw and derived person files line up on case and person;
+  - there's exactly one reference person per household, in household order;
+  - `a094`, `a121`, `gorx`, `a062`, `a065p`, `a055` (months 1–12; no ">20" codes) and the reference person's `a006p` / `a206` use the same codes as before. So `recode_marital`, `recode_lcf_empstat`, `map_age_hrp` etc. work unchanged.
+- **Accommodation type (`a116`) is blank in 2023 and 2024 too.** That's 5 of 7 years, so section 1a above gets worse. Drop accommodation from LCF matching, or make it neutral when missing.
+- **The gross income top-code keeps rising:** `p344p` maxima are £2,519 (2022), £2,722 (2023) and £3,030 (2024), with about 4% of households at the cap. `Common.TOPCODE = 2420.03` is out of date. Top-code per year after uprating, or drop the fixed constant.
+- **Sample:** 2024 has a Scottish boost (863 Scottish households vs 523 in 2023), which is good for matching. Any per-year sample assumptions (e.g. reweighting by year) should allow for it.
+- **`year` spans two calendar years** in each file (e.g. 2024: 3,778 in 2024 and 1,217 in 2025). `uprate_incomes!` uses `year` + `month`, so that's right, and the indexes cover 2025.
+- **Spending totals:** run the existing `checkdiffs` ("health", "total spending") on the new years. They'll show whether any COICOP code kept its name but changed content.
+- **`ConsumptionData.jl:306`:** the VAT fudge factor is calibrated on 2022 data; recalibrate after adding years.
+
+## SHS 2023
+
+- **Variables:** every variable `SHS.create_subset` selects exists in `shs2023_social_public.tab`. The council codes (32 values, letters and digits) and the codes for tenure, accommodation, household type, economic status, ethnicity and occupation are unchanged. The only difference is a fixed typo in a `hihsoc` label. (The `dictionaries` entry for 2023 `council` looks garbled, but the data is fine.)
+- `hihecon` codes 7 and 12 don't appear in 2023, which is harmless.
+- **Change:** `create_shs(2019:2022)` → `2019:2023` (or `2020:2023`). The year-to-path rule in `loadshs` already finds `2324/tab/shs2023_social_public.tab`.
+- **Worth considering:** the SHS now has an `la_wt` (local authority) weight. `hack_income_field_to_sample_freqs` builds its own sampling frequencies from `scottish-la-targets-2024.tab`; `la_wt` might do this better.
+- **Stale comment:** `create_subset` says `scodefind` fills 66 missing council areas at random, but that code is commented out. Missing councils are now dropped by `dropmissing!`.
+
+## WAS
+
+- **Nothing to add:** round 8 (2020–22) is the newest on disk and is already in the wave lists.
+- When round 9 arrives:
+  - add it to `WAS_WAVE_HH` / `WAS_WAVE_PERS`;
+  - check `renwas!` handles `r9` names;
+  - check the round-specific branches in `create_subset` (`wave >= 7`, `wave < 8`, `totalwlth` vs `totwlth`, `dvpinpval_old_aggr`): these changed between rounds 7 and 8, so expect more renames.
+  - Load round 8 (and 9) metadata into `dictionaries` too.
+- **The panel issue (1d) grows with each round.**
