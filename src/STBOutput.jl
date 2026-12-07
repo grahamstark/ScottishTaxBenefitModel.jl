@@ -1479,12 +1479,12 @@ function summarise_frames!(
             pos_incomes_df;
             weightcol=:weighted_people, 
             incomecol=income_measure  )
-        population_excluded_from_positives = all_inequality.population - positives_inequality.population
-        count_excluded_from_positives = 
-             size( frames.hh[sysno] )[2] - size(pos_incomes_df)[2]
+        people_excluded_from_positives = all_inequality.population - positives_inequality.population
+        household_count_excluded_from_positives = sum( .! all_positives )
+            
         push!( inequality, 
-            (; population_excluded_from_positives,
-               count_excluded_from_positives,
+            (; people_excluded_from_positives,
+               household_count_excluded_from_positives,
                all_inequality, 
                positives_inequality ))
         println( "inequality")
@@ -1505,8 +1505,8 @@ function summarise_frames!(
         end
         push!(  
             poverty, (; 
-                population_excluded_from_positives,
-                count_excluded_from_positives,
+                people_excluded_from_positives,
+                household_count_excluded_from_positives,
                 all_poverty, 
                 positives_poverty,
                 time_to_exit=time_to_ex ))
