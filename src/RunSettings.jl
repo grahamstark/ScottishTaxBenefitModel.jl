@@ -204,7 +204,7 @@ module RunSettings
         #
         # weights
         #
-        weight_type = eval(Symbol(setting_default( "weight_type", "constrained_chi_square")))
+        weight_type = eval(Symbol(setting_default( "weight_type", "bounded_chi_square")))
         lower_multiple = setting_default( "lower_multiple", 0.64 )
         upper_multiple = setting_default( "upper_multiple", 5.9)
         include_institutional_population :: Bool  = setting_default( "include_institutional_population", false )        

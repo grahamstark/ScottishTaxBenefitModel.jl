@@ -59,7 +59,7 @@ end
     # GKS FIXME we should try weighting with all loss types here
     settings.lower_multiple = 0.2
     settings.upper_multiple = 7.0
-    settings.weight_type = d_and_s_constrained
+    settings.weight_type = bounded_raking
     println( " ==== here ==== ")
     settings.weighting_strategy = use_runtime_computed_weights
     settings.num_households, settings.num_people = 

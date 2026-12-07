@@ -232,6 +232,7 @@ function makebc(
         max_gross,
         bcsettings.increment,
         bcsettings.tolerance,
+        bcsettings.tolerance,
         false, # don't round numbers, since that causes charting problems
         bcsettings.maxdepth
     )

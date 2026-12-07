@@ -555,7 +555,7 @@ end
 # this has a higher top income than the BC default
 #
 const DSETT = BudgetConstraints.DEFAULT_SETTINGS
-const BC_SETTINGS = BCSettings(0.0,20_000.0,DSETT.increment,DSETT.tolerance,true,DSETT.maxdepth)
+const BC_SETTINGS = BCSettings(0.0,20_000.0,DSETT.increment,DSETT.tolerance,DSETT.tolerance,true,DSETT.maxdepth)
 
 """
 finds the matches for a single recipient tuple `recip` in a data set `donor`.

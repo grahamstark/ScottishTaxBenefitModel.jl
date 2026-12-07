@@ -134,9 +134,9 @@ initial_weights = ones(nr)*iw
 wchi = do_chi_square_reweighting( out_m, initial_weights, tv )
 weighted_popn_chi = (wchi' * out_m)'
 @assert weighted_popn_chi ≈ tv
-lower_multiple = 0.25 # any smaller min and d_and_s_constrained fails on this dataset
+lower_multiple = 0.25 # any smaller min and bounded_raking fails on this dataset
 upper_multiple = 4
-for m in [constrained_chi_square] #instances( DistanceFunctionType ) all other methods fail!
+for m in [bounded_chi_square] #instances( DistanceFunctionType ) all other methods fail!
       println( "on method $m")
       rw = do_reweighting(
             data               = out_m,
@@ -159,7 +159,7 @@ for m in [constrained_chi_square] #instances( DistanceFunctionType ) all other m
       else
          @assert weights ≈ wchi # chisq the direct way should match chisq the iterative way
       end
-      if m in [constrained_chi_square, d_and_s_constrained ]
+      if m in [bounded_chi_square, bounded_raking ]
          # check the constrainted methods keep things inside ll and ul
          for r in 1:nr
             @assert weights[r] <= initial_weights[r]*upper_multiple

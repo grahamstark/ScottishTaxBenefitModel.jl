@@ -24,10 +24,10 @@ using DataFrames
 using SurveyDataWeighting: 
     DistanceFunctionType, 
     chi_square,
-    constrained_chi_square,
-    d_and_s_constrained,
-    d_and_s_type_a,
-    d_and_s_type_b,
+    bounded_chi_square,
+    bounded_raking,
+    hellinger,
+    empirical_likelihood,
     do_reweighting
 
 using ScottishTaxBenefitModel
@@ -146,7 +146,7 @@ end
 function generate_weights(
     nhhlds :: Integer;
     initial_weights  = nothing,
-    weight_type :: DistanceFunctionType = constrained_chi_square,
+    weight_type :: DistanceFunctionType = bounded_chi_square,
     lower_multiple :: Real = 0.20, # these values can be narrowed somewhat, to around 0.25-4.7
     upper_multiple :: Real = 5,
     household_total :: Real = NUM_HOUSEHOLDS_SCOTLAND_2025,
@@ -183,7 +183,7 @@ function generate_weights(
         initial_weights = ones(nhhlds)*household_total/nhhlds
     end
     println( "initial_weights $(initial_weights[1])")
-    # any smaller min and d_and_s_constrained fails on this dataset
+    # any smaller min and bounded_raking fails on this dataset
     @assert size(data)[2] == length(targets) "mismatch sizes data=$(size(data)[2]) targets=$(length(targets))"
     weights = do_reweighting(
          data               = data,
@@ -197,7 +197,7 @@ function generate_weights(
     println( "weighted_popn = $weighted_popn" )
     @assert isapprox( weighted_popn, targets; rtol=1e-5 ) # solver tol is 1e-6; plain ≈ (rtol≈1.5e-8) fails on converged runs
 
-    if weight_type in [constrained_chi_square, d_and_s_constrained ]
+    if weight_type in [bounded_chi_square, bounded_raking ]
       # check the constrainted methods keep things inside ll and ul
         for r in 1:nrows
             @assert weights[r] <= initial_weights[r]*upper_multiple

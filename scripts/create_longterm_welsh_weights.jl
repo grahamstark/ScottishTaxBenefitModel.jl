@@ -12,10 +12,10 @@ using DataFrames
 using SurveyDataWeighting: 
     DistanceFunctionType, 
     chi_square,
-    constrained_chi_square,
-    d_and_s_constrained,
-    d_and_s_type_a,
-    d_and_s_type_b,
+    bounded_chi_square,
+    bounded_raking,
+    hellinger,
+    empirical_likelihood,
     do_reweighting
 
 settings = Settings()
@@ -42,7 +42,7 @@ for year in 2020:2040
     println( targets )
     w = generate_weights( 
         nhhx;
-        weight_type = constrained_chi_square,
+        weight_type = bounded_chi_square,
         lower_multiple = settings.lower_multiple,
         upper_multiple = settings.upper_multiple,
         household_total = household_total,

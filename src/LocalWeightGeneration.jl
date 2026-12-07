@@ -103,7 +103,7 @@ function weight_to_la(
     weighted_popn = (weights'*mdata)'
     println( "weighted_popn = $weighted_popn" )
     @assert weighted_popn ≈ vtargets       
-    if settings.weight_type in [constrained_chi_square, d_and_s_constrained ]
+    if settings.weight_type in [bounded_chi_square, bounded_raking ]
     # check the constrainted methods keep things inside ll and ul
         for r in 1:nhhlds
             @assert weights[r] <= initial_weights[r]*settings.upper_multiple

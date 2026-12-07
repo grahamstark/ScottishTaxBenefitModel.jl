@@ -4,6 +4,11 @@
 
 %s/ /NA/g
 
+s/constrained_chi_square/bounded_chi_square/g
+s/d_and_s_constrained/bounded_raking/g
+s/d_and_s_type_a/hellinger
+s/d_and_s_type_b/empirical_likelihood/g
+
 :write
 :quit 
 
