@@ -704,7 +704,7 @@ fixme: convert to array 0.4,0.6,0.8 ... deep std near ...
 """
 function make_poverty_line( hhs :: DataFrame, settings :: Settings ) :: Real
     income = income_measure_as_sym( settings.ineq_income_measure )
-    deciles = PovertyAndInequalityMeasures.binify( hhs, 10, :weighted_people, income )
+    deciles = PovertyAndInequalityMeasures.binify( hhs, 10; weightcol=:weighted_people, incomecol=income )
     return deciles[5,3]*0.6
 end
 
@@ -1300,8 +1300,8 @@ function make_headline_figures(
     palma2 = inequality2.palma
     gini1 = inequality1.gini
     gini2 = inequality2.gini
-    pov_headcount1 = poverty1.foster_greer_thorndyke[1]
-    pov_headcount2 = poverty2.foster_greer_thorndyke[1]
+    pov_headcount1 = poverty1.foster_greer_thorbecke[1]
+    pov_headcount2 = poverty2.foster_greer_thorbecke[1]
     median_income1 = income_hists1.median
     median_income2 = income_hists2.median
     mean_income1 = income_hists1.mean
@@ -1385,6 +1385,16 @@ function mrs_matrix_to_df( pmat :: Matrix )::DataFrame
     return d
 end
 
+function positive_in_every_system( frames :: Vector, measure :: Symbol )::Vector{Bool}
+    s1 = size(frames[1])
+    poss = fill( true, s1[1] )
+    for f in frames
+        @assert size(f) == s1
+        poss .&= f[!,measure] .> 0
+    end
+    return poss;
+end
+
 """
 Make the main summary tables from a set of results dataframes.
 """
@@ -1410,6 +1420,9 @@ function summarise_frames!(
     quantiles_df = []
     deciles_df = []
     income_measure = income_measure_as_sym( settings.ineq_income_measure )
+    
+    all_positives = positive_in_every_system( frames.hh, income_measure )
+
     poverty_line = if settings.poverty_line_source == pl_from_settings
         settings.poverty_line
     elseif settings.poverty_line_source == pl_first_sys
@@ -1425,7 +1438,7 @@ function summarise_frames!(
         if settings.poverty_line_source == pl_current_sys
             poverty_line = make_poverty_line( frames.hh[sysno], settings )
         end
-
+        pos_incomes_df = @view frames.hh[sysno][all_positives,:]
         frames.indiv[sysno].metr_band = get_metr_band.( frames.indiv[sysno][!,:metr] )
         frames.indiv[sysno].short_metr_band = sh_get_metr_band.( frames.indiv[sysno][!,:metr] )
         frames.indiv[sysno].poverty_state = get_poverty_state.( frames.indiv[sysno][!,income_measure], median_income_1 )
@@ -1445,9 +1458,9 @@ function summarise_frames!(
         println( "income summary")
         onedec = PovertyAndInequalityMeasures.binify( 
                 frames.hh[sysno], 
-                10, 
-                :weighted_people, 
-                income_measure )
+                10; 
+                weightcol=:weighted_people, 
+                incomecol=income_measure )
         onedecdf = decs_to_df(onedec)
 
         push!( deciles, 
@@ -1458,28 +1471,42 @@ function summarise_frames!(
         println( "deciles")
         onequant = PovertyAndInequalityMeasures.binify( 
                 frames.hh[sysno], 
-                50, 
-                :weighted_people, 
-                income_measure  )
+                50; 
+                weightcol=:weighted_people, 
+                incomecol=income_measure  )
         push!( quantiles, onequant )
         onequantdf = decs_to_df(onequant) 
         push!( quantiles_df, onequantdf )
         println( "quantiles")
             
-        ineq = make_inequality(
-            frames.hh[sysno], 
-            :weighted_people, 
-            income_measure  )
-        push!( inequality, ineq )
+        all_inequality = make_inequality(
+            frames.hh[sysno];
+            weightcol=:weighted_people, 
+            incomecol=income_measure  )
+        positives_inequality = make_inequality_positive(
+            pos_incomes_df;
+            weightcol=:weighted_people, 
+            incomecol=income_measure  )
+        push!( inequality, (; all_inequality, positives_inequality )),
         println( "inequality")
+        all_poverty = make_poverty(
+            frames.hh[sysno],
+            poverty_line;
+            weightcol=:weighted_people, 
+            incomecol=income_measure  )
+        positives_poverty = make_poverty_positive(
+            pos_incomes_df,
+            poverty_line;
+            weightcol=:weighted_people, 
+            incomecol=income_measure  )
+        time_to_ex = if settings.growth > 0 
+            time_to_exit( positives_poverty.watts, settings.growth)
+        else
+            -1
+        end
+
         push!(  
-            poverty,
-            PovertyAndInequalityMeasures.make_poverty( 
-                frames.hh[sysno], 
-                poverty_line, 
-                settings.growth, 
-                :weighted_people, 
-                income_measure ))
+            poverty, (; all_poverty, positives_poverty, time_to_exit=time_to_ex ))
         println( "poverty")
         push!( poverty_lines, poverty_line )
         cp = calc_child_poverty( 
@@ -1538,10 +1565,10 @@ function summarise_frames!(
         push!( headline_figures, make_headline_figures(
             income_summary[1],
             income_summary[sysno],
-            inequality[1],
-            inequality[sysno],
-            poverty[1],
-            poverty[sysno],
+            inequality[1].all_inequality,
+            inequality[sysno].all_inequality,
+            poverty[1].all_poverty,
+            poverty[sysno].all_poverty,
             gain_lose[sysno],
             income_hists[1],
             income_hists[sysno],
