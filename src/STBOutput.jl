@@ -1385,16 +1385,6 @@ function mrs_matrix_to_df( pmat :: Matrix )::DataFrame
     return d
 end
 
-function positive_in_every_system( frames :: Vector, measure :: Symbol )::Vector{Bool}
-    s1 = size(frames[1])
-    poss = fill( true, s1[1] )
-    for f in frames
-        @assert size(f) == s1
-        poss .&= f[!,measure] .> 0
-    end
-    return poss;
-end
-
 """
 Make the main summary tables from a set of results dataframes.
 """
@@ -1420,8 +1410,10 @@ function summarise_frames!(
     quantiles_df = []
     deciles_df = []
     income_measure = income_measure_as_sym( settings.ineq_income_measure )
-    
-    all_positives = positive_in_every_system( frames.hh, income_measure )
+    # hhs with +ive incomes in every run - needed for some
+    # inequality and poverty measures with logs in them
+    # see the transcript in PovertyAndInequalityMeasures for why this works
+    all_positives = positive_in_all( [f[!,income_measure] for f in frames.hh]... )
 
     poverty_line = if settings.poverty_line_source == pl_from_settings
         settings.poverty_line
@@ -1483,11 +1475,17 @@ function summarise_frames!(
             frames.hh[sysno];
             weightcol=:weighted_people, 
             incomecol=income_measure  )
+        # redundant - see positives_inequality.InputDiagnostics
+        # population_excluded_from_positives = all_inequality.population - positives_inequality.population
+        # count_excluded_from_positives = 
+        #     size( frames.hh[sysno] )[2] - size(pos_incomes_df)[2]
         positives_inequality = make_inequality_positive(
             pos_incomes_df;
             weightcol=:weighted_people, 
             incomecol=income_measure  )
-        push!( inequality, (; all_inequality, positives_inequality )),
+        push!( inequality, 
+            (; all_inequality, 
+               positives_inequality ))
         println( "inequality")
         all_poverty = make_poverty(
             frames.hh[sysno],
@@ -1499,14 +1497,16 @@ function summarise_frames!(
             poverty_line;
             weightcol=:weighted_people, 
             incomecol=income_measure  )
-        time_to_ex = if settings.growth > 0 
+        time_to_ex :: Union{Real,Nothing} = if settings.growth > 0 
             time_to_exit( positives_poverty.watts, settings.growth)
         else
-            -1
+            nothing
         end
-
         push!(  
-            poverty, (; all_poverty, positives_poverty, time_to_exit=time_to_ex ))
+            poverty, (; 
+                all_poverty, 
+                positives_poverty,
+                time_to_exit=time_to_ex ))
         println( "poverty")
         push!( poverty_lines, poverty_line )
         cp = calc_child_poverty( 
