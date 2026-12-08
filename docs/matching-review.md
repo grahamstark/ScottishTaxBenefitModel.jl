@@ -175,3 +175,5 @@ I compared the newest files on disk with the years the code reads. I used the fi
   - check the round-specific branches in `create_subset` (`wave >= 7`, `wave < 8`, `totalwlth` vs `totwlth`, `dvpinpval_old_aggr`): these changed between rounds 7 and 8, so expect more renames.
   - Load round 8 (and 9) metadata into `dictionaries` too.
 - **The panel issue (1d) grows with each round.**
+
+**Update 8 Dec 2026:** accommodation type (`a116`) removed from the LCF match score (`LCF.model_row_match`), which resolves the LCF part of 1a.

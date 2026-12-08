@@ -927,7 +927,9 @@ function model_row_match(
     t = 0.0
     t += cscore( map_marital(lcfs.a006p, lcfs.hrp_has_partner ), map_marital( head.marital_status ))
     t += cscore( map_socio.( lcfs.a094 ), model_lcf_map_socio( head.socio_economic_grouping, head.employment_status ))
-    t += cscore( map_accom.(lcfs.a116  ), lcf_model_map_accom(hh.dwelling) )
+    # Accommodation type (a116) dropped Dec 2026: it's blank in every LCF year from
+    # 2020 on, so scoring it only ever added points to 2018-19 donors.
+    # t += cscore( map_accom.(lcfs.a116  ), lcf_model_map_accom(hh.dwelling) )
     t += cscore( map_tenure.(lcfs.a121  ), lcf_model_map_tenure( hh.tenure ))
     t += cscore( map_empstat.( lcfs.a206, lcfs.a005p  ), model_lcf_map_empstat( head.employment_status ))
     t += cscore(  Common.map_total_people.(lcfs.num_people  ), Common.map_total_people(cts.num_people ))

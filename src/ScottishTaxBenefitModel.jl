@@ -199,9 +199,6 @@ export HealthRegressions
 include( "LocalWeightGeneration.jl")
 export LocalWeightGeneration
 
-include( "HTMLLibs.jl")
-export HTMLLibs
-
 function __init__()
 
 end
