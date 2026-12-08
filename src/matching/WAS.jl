@@ -61,7 +61,7 @@ function map_household_composition( htype :: Int )::Vector{Int}
         2,2
     elseif htype in [3,4,5]
         3,1
-    elseif htype in [6,7,8]
+    elseif htype in [6,7]
         4,2
     elseif htype in [10]
         5,3
@@ -74,7 +74,7 @@ function model_was_map_household_composition( htype :: HouseholdComposition1 ) :
     h1, h2 = if htype == single_person
         1,1
     elseif htype == single_parent
-        2,1
+        2,2 # 2nd level 2 = 'with children', as WAS side (Dec 2026: was 2,1)
     elseif htype == couple_wo_children
         3,1
     elseif htype == couple_w_children
@@ -530,7 +530,15 @@ end
  end
  =#
  
-DIR = "/mnt/data/was/"
+DIR = "/mnt/data/was/2022/tab/" # all waves/rounds 1-8 (moved Dec 2026)
+
+"""
+The WAS wave/round used as the wealth donor. Round 8 (2020-22) from Dec 2026;
+previously wave 7. Round 8 pension wealth uses ONS's revised DB valuation
+(ONS, 'Estimating defined benefit pension wealth in Great Britain', 6 Dec 2024),
+so it isn't comparable with wave 7.
+"""
+const MATCHING_WAVE = 8
 
 """
 produce 1 replace pair, deleting e.g. 'w2' or 'r1' from 1 name.
@@ -681,8 +689,8 @@ function remove_dup_wave6rs_and_ws!( df::DataFrame, wave )
 end
 
 function load_one_was( wave :: Int )    
-    wasp = CSV.File( "$(DIR)UKDA-7215-tab/tab/$(WAS_WAVE_PERS[wave])"; missingstring=["", " ","-6","-7","-8","-9"]) |> DataFrame
-    wash = CSV.File( "$(DIR)UKDA-7215-tab/tab/$(WAS_WAVE_HH[wave])"; missingstring=["", " ","-6","-7","-8","-9"]) |> DataFrame
+    wasp = CSV.File( "$(DIR)$(WAS_WAVE_PERS[wave])"; missingstring=["", " ","-6","-7","-8","-9"]) |> DataFrame
+    wash = CSV.File( "$(DIR)$(WAS_WAVE_HH[wave])"; missingstring=["", " ","-6","-7","-8","-9"]) |> DataFrame
     rename!(lowercase,wasp)
     rename!(lowercase,wash)
     if wave == 6
@@ -832,10 +840,12 @@ function model_row_match(
     cts = model.counts_for_match( hh )   
     t = 0.0
     t += cscore( map_tenure(wass.tenure), model.map_tenure( hh.tenure ))
-    t += cscore( map_accom(wass.accom), model_to_was_map_accom(hh.dwelling)) 
-    # bedrooms to common
-    t += cscore( Common.map_bedrooms(wass.bedrooms), 
-        Common.map_bedrooms( hh.bedrooms ))
+    # Dwelling type and bedrooms dropped Dec 2026: in round 8 they're fed forward
+    # from earlier rounds and left blank for ~96% of households (house type then
+    # becomes a random draw in map_accom_one), so scoring them adds bias and noise.
+    # t += cscore( map_accom(wass.accom), model_to_was_map_accom(hh.dwelling))
+    # t += cscore( Common.map_bedrooms(wass.bedrooms),
+    #    Common.map_bedrooms( hh.bedrooms ))
     t += cscore( map_household_composition(wass.household_type), 
                 model_was_map_household_composition( household_composition_1(hh)))
     t += cscore( wass.any_wages, cts.any_wages )

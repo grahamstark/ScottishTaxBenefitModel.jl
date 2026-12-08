@@ -177,3 +177,5 @@ I compared the newest files on disk with the years the code reads. I used the fi
 - **The panel issue (1d) grows with each round.**
 
 **Update 8 Dec 2026:** accommodation type (`a116`) removed from the LCF match score (`LCF.model_row_match`), which resolves the LCF part of 1a.
+
+**Update 8 Dec 2026 (2):** fixed the SHS single-pensioner composition (`hhtype_new` 8 → (1,1)) and the WAS lone-parent composition (the bug was on the FRS side, `model_was_map_household_composition`: `single_parent` now (2,2)). WAS now uses round 8 only, without bedrooms and dwelling type in the score; `create_was_matches` fixed.

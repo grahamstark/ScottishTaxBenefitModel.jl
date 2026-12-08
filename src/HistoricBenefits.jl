@@ -85,10 +85,13 @@ function get_historic( finyear :: Integer, which :: Symbol, width::Int = 1 )::Ve
     out = []
     push!(out, HISTORIC_BENEFITS[finyear][which])
     for i in 1:width
-        year = finyear-i 
-        push!(out, HISTORIC_BENEFITS[year][which])
-        year = finyear+1
-        push!(out, HISTORIC_BENEFITS[year][which]) 
+        # neighbouring years only if they're in historic_benefits.csv: e.g. FRS 2024/25
+        # interviews in April 2025 (fy 2025) would otherwise need 2026 rates.
+        for year in (finyear-i, finyear+i) # was finyear+1 for the later year
+            if haskey( HISTORIC_BENEFITS, year )
+                push!(out, HISTORIC_BENEFITS[year][which])
+            end
+        end
     end
     return out
 end

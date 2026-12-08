@@ -113,7 +113,7 @@ end
 """
 Stack scottish household surveys. 
 """
-function create_shs( years :: UnitRange ) :: DataFrame
+function create_shs( years :: AbstractVector{<:Integer} ) :: DataFrame
     n = length(years)
     shs = Array{DataFrame}(undef,n)
     i = 0
@@ -124,8 +124,14 @@ function create_shs( years :: UnitRange ) :: DataFrame
     return vcat( shs...; cols=:intersect )
 end
 
-function create_subset( ):: DataFrame 
-    shss = create_shs( 2019:2022 )
+"""
+SHS years used as matching donors. Dec 2026: 2019, 2022, 2023 (no 2021 SHS;
+2020 left out, Covid). Previously 2019:2022.
+"""
+const SHS_YEARS = [2019, 2022, 2023]
+
+function create_subset( ):: DataFrame
+    shss = create_shs( SHS_YEARS )
     shss = DataFrame(
         uniqidnew = parse.(Int,shss.uniqidnew),
         datayear = shss.datayear, 
@@ -550,13 +556,13 @@ function map_composition( hhtype_new :: Union{Int,Missing} )::Vector{Int}
     if ismissing(hhtype_new)
         return rand(Int,2)
     end
-    c1, c2 = if hhtype_new == 1
+    c1, c2 = if hhtype_new in [1,8] # single adult, single pensioner (Dec 2026: 8 was with 'adults')
         1, 1
     elseif hhtype_new == 3
         2,2
     elseif hhtype_new in [4,5]
         3,2
-    elseif hhtype_new in [2,6,7,8]
+    elseif hhtype_new in [2,6,7]
         4,3
     else
         @assert false "unmatched hhtype_new $hhtype_new"
@@ -619,7 +625,12 @@ function model_row_match(
     t += cscore( map_empstat(shss.hihecon ), shs_model_map_empstat(head.employment_status)) 
     t += cscore( map_ethnic(shss.hih_eth2012 ), shs_model_map_ethnic(head.ethnic_group))
     t += cscore( map_social( shss.hihsoc ), shs_model_map_social( head.occupational_classification )) 
-    return  MatchingLocation( shss.uniqidnew, shss.datayear, t, 0.0, 0.0 ) 
+    # SHS income is banded, so there's no income closeness: the incdiff slot holds
+    # year closeness instead (0 = same year, -1 a year apart ...), which
+    # MatchingLibs.match_recip_row( ...; by_income=false ) uses to break score ties.
+    # Without it ties went to the first year in the file (2019).
+    yeardiff = -abs( shss.datayear - hh.data_year )
+    return  MatchingLocation( shss.uniqidnew, shss.datayear, t, 0.0, Float64(yeardiff) )
 end # func model_row_match
 
 end # Module

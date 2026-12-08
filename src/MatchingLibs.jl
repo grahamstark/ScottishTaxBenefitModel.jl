@@ -100,7 +100,7 @@ end
 return the top NUM_SAMPLES between hh and the donor dataset, with closeness defined by
 the `matcher` function and then by income difference
 """
-function match_recip_row( hh::Household, donor :: DataFrame, matcher :: Function ) :: Vector{MatchingLocation}
+function match_recip_row( hh::Household, donor :: DataFrame, matcher :: Function; by_income = true ) :: Vector{MatchingLocation}
     drows, dcols = size(donor)
     i = 0
     similar = Vector{MatchingLocation}( undef, drows )
@@ -108,10 +108,16 @@ function match_recip_row( hh::Household, donor :: DataFrame, matcher :: Function
         i += 1
         similar[i] = matcher( hh, lr )
     end
-    # sort by characteristics   
-    similar = sort( similar; lt=common.islessscore, rev=true )[1:NUM_SAMPLES]
-    # .. then the nearest income amongst those
-    similar = sort( similar; lt=common.islessincdiff, rev=true )
+    if by_income
+        # sort by characteristics
+        similar = sort( similar; lt=common.islessscore, rev=true )[1:NUM_SAMPLES]
+        # .. then the nearest income amongst those
+        similar = sort( similar; lt=common.islessincdiff, rev=true )
+    else
+        # no usable income (SHS): sort by score, with ties broken by `incdiff`,
+        # which the matcher can use for something else (SHS: closeness of data year).
+        similar = sort( similar; by=m->(m.score, m.incdiff), rev=true )[1:NUM_SAMPLES]
+    end
     return similar
 end
 
@@ -123,7 +129,8 @@ function map_all(
     donor    :: DataFrame, 
     matcher  :: Function,
     prefix   :: AbstractString;
-    num_samples :: Integer ) :: DataFrame
+    num_samples :: Integer,
+    by_income :: Bool = true ) :: DataFrame
     p = 0
     settings.num_households, 
     settings.num_people = 
@@ -135,7 +142,7 @@ function map_all(
         df[ hno, :frs_sernum] = hh.hid
         df[ hno, :frs_datayear] = hh.data_year
         df[ hno, :frs_income] = hh.original_gross_income
-        matches = match_recip_row( hh, donor, matcher ) 
+        matches = match_recip_row( hh, donor, matcher; by_income=by_income )
         for i in 1:num_samples
             case_sym = Symbol( "hhid_$i")
             datayear_sym = Symbol( "datayear_$i")
@@ -166,7 +173,10 @@ end
 
 function create_was_matches( odir :: AbstractString, data_source :: DataSource = FRSSource; num_samples=NUM_SAMPLES )
     settings = everything_off_settings(data_source)
-    wass = was.create_subset()
+    # one wave only: stacking waves would put the same (panel) household in the
+    # donor pool several times. create_subset needs the price indexes, which
+    # everything_off_settings has loaded via FRSHouseholdGetter.initialise.
+    wass, _ = was.create_subset( was.load_one_was( was.MATCHING_WAVE ), was.MATCHING_WAVE )
     matches = map_all( settings, wass, was.model_row_match, "was"; num_samples=num_samples )
     matches.default_datayear = matches.datayear_1
     matches.default_hhld = matches.hhid_1
@@ -177,7 +187,8 @@ end
 function create_shs_matches( odir :: AbstractString, data_source :: DataSource = FRSSource; num_samples=NUM_SAMPLES )
     settings = everything_off_settings(data_source)
     shss = shs.create_subset()
-    matches = map_all( settings, shss, shs.model_row_match, "shs"; num_samples=num_samples )
+    # score ties broken by nearest SHS year to the FRS year (see shs.model_row_match)
+    matches = map_all( settings, shss, shs.model_row_match, "shs"; num_samples=num_samples, by_income=false )
     shs.hack_income_field_to_sample_freqs( matches, shss )
     CSV.write( joinpath( odir, "matches.tab"), matches; delim='\t')
     CSV.write( joinpath( odir, "dataset.tab"), shss; delim='\t')

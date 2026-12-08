@@ -487,31 +487,46 @@ DIR = "/mnt/data/lcf/"
 
 
 """
-Load 2018/9 - 2022/3 LCFs and add some matching fields.
+LCF files by data year, relative to `DIR`: (derived household, derived person, raw person).
+Where a year has several releases of a file, use the latest (e.g. 2024 `v3`).
 """
-function load5lcfs()::Tuple
-    lcfhrows,lcfhcols,lcfhh18 = Common.load( "$(DIR)/1819/tab/2018_dvhh_ukanon.tab", 2018 )
-    lcfhrows,lcfhcols,lcfhh19 = Common.load( "$(DIR)/1920/tab/lcfs_2019_dvhh_ukanon.tab", 2019 )
-    lcfhrows,lcfhcols,lcfhh20 = Common.load( "$(DIR)/2021/tab/lcfs_2020_dvhh_ukanon.tab", 2020 )
-    lcfhrows,lcfhcols,lcfhh21 = Common.load( "$(DIR)/2122/tab/lcfs_2021_dvhh_ukanon.tab", 2021 )
-    lcfhrows,lcfhcols,lcfhh22 = Common.load( "$(DIR)/2223/tab/dvhh_ukanon_2022.tab", 2022 )
-    lcfhh = vcat( lcfhh18, lcfhh19, lcfhh20, lcfhh21,lcfhh22,cols=:union )
+const LCF_FILES = Dict(
+    2018 => ("1819/tab/2018_dvhh_ukanon.tab",
+             "1819/tab/2018_dvper_ukanon201819.tab",
+             "1819/tab/2018_rawper_ukanon_final.tab"),
+    2019 => ("1920/tab/lcfs_2019_dvhh_ukanon.tab",
+             "1920/tab/lcfs_2019_dvper_ukanon201920.tab",
+             "1920/tab/lcfs_2019_rawper_ukanon_final.tab"),
+    2020 => ("2021/tab/lcfs_2020_dvhh_ukanon.tab",
+             "2021/tab/lcfs_2020_dvper_ukanon202021.tab",
+             "2021/tab/lcfs_2020_rawper_ukanon_final.tab"),
+    2021 => ("2122/tab/lcfs_2021_dvhh_ukanon.tab",
+             "2122/tab/lcfs_2021_dvper_ukanon202122.tab",
+             "2122/tab/lcfs_2021_rawper_ukanon_final.tab"),
+    2022 => ("2223/tab/dvhh_ukanon_2022.tab",
+             "2223/tab/dvper_ukanon_2022-23.tab",
+             "2223/tab/rawper_ukanon_final_2022.tab"),
+    2023 => ("2324/tab/dvhh_ukanon_v2_2023.tab",
+             "2324/tab/dvper_ukanon_202324_2023.tab",
+             "2324/tab/rawper_ukanon_final_2023.tab"),
+    2024 => ("2425/tab/dvhh_uk_anon_v3_2024.tab",
+             "2425/tab/dvper_uk_anon_2024.tab",
+             "2425/tab/rawper_uk_anon_2024.tab"))
+
+"""
+LCF years used as matching donors. Dec 2026: 2021-2024; 2020 left out (Covid),
+previously 2018-2022.
+"""
+const LCF_YEARS = [2021, 2022, 2023, 2024]
+
+"""
+Load the LCFs for `years` (default `LCF_YEARS`) and add some matching fields.
+"""
+function loadlcfs( years = LCF_YEARS )::Tuple
+    lcfhh = vcat( (Common.load( "$(DIR)/$(LCF_FILES[y][1])", y )[3] for y in years)...; cols=:union )
     lcfhrows = size(lcfhh)[1]
-
-    lcfprows,lcpfcols,lcf_pers_drv_stk18 = Common.load( "$(DIR)/1819/tab/2018_dvper_ukanon201819.tab", 2018 )
-    lcfprows,lcpfcols,lcf_pers_drv_stk19 = Common.load( "$(DIR)/1920/tab/lcfs_2019_dvper_ukanon201920.tab", 2019 )
-    lcfprows,lcpfcols,lcf_pers_drv_stk20 = Common.load( "$(DIR)/2021/tab/lcfs_2020_dvper_ukanon202021.tab",2020)
-    lcfprows,lcpfcols,lcf_pers_drv_stk21 = Common.load( "$(DIR)/2122/tab/lcfs_2021_dvper_ukanon202122.tab",2021)
-    lcfprows,lcpfcols,lcf_pers_drv_stk22 = Common.load( "$(DIR)/2223/tab/dvper_ukanon_2022-23.tab",2022 )
-
-    lcfprows,lcpfcols,lcf_pers_raw_stk18 = Common.load( "$(DIR)/1819/tab/2018_rawper_ukanon_final.tab", 2018 )
-    lcfprows,lcpfcols,lcf_pers_raw_stk19 = Common.load( "$(DIR)/1920/tab/lcfs_2019_rawper_ukanon_final.tab", 2019 )
-    lcfprows,lcpfcols,lcf_pers_raw_stk20 = Common.load( "$(DIR)/2021/tab/lcfs_2020_rawper_ukanon_final.tab", 2020 )
-    lcfprows,lcpfcols,lcf_pers_raw_stk21 = Common.load( "$(DIR)/2122/tab/lcfs_2021_rawper_ukanon_final.tab", 2021 )
-    lcfprows,lcpfcols,lcf_pers_raw_stk22 = Common.load( "$(DIR)/2223/tab/rawper_ukanon_final_2022.tab", 2022 )
-    
-    lcf_pers_drv_stk = vcat( lcf_pers_drv_stk18, lcf_pers_drv_stk19, lcf_pers_drv_stk20, lcf_pers_drv_stk21,lcf_pers_drv_stk22, cols=:union )
-    lcf_pers_raw_stk = vcat( lcf_pers_raw_stk18, lcf_pers_raw_stk19, lcf_pers_raw_stk20, lcf_pers_raw_stk21,lcf_pers_raw_stk22, cols=:union )
+    lcf_pers_drv_stk = vcat( (Common.load( "$(DIR)/$(LCF_FILES[y][2])", y )[3] for y in years)...; cols=:union )
+    lcf_pers_raw_stk = vcat( (Common.load( "$(DIR)/$(LCF_FILES[y][3])", y )[3] for y in years)...; cols=:union )
     rawp = hcat( lcf_pers_raw_stk, lcf_pers_drv_stk; makeunique=true)
     println(size(lcf_pers_raw_stk))
     @assert size( rawp[rawp.case .!= rawp.case_1,:])[1] == 0 # check all matched
@@ -613,7 +628,7 @@ end
 Small, easier to use, subset of lfs expenditure codes kinda sorta matching the tax system we're modelling.
 """
 function create_subset( ) :: DataFrame
-    lcf, lcf_pers, hh_pp, hrp_only =  load5lcfs()    
+    lcf, lcf_pers, hh_pp, hrp_only =  loadlcfs()    
     out = DataFrame( 
         case = lcf.case, 
         datayear = lcf.datayear, 
