@@ -222,8 +222,8 @@ recreate base numbers for Conjoint paper revisions
     end
     =#
     ∇mental_health = (health[2].depressed-health[1].depressed)/health[1].depressed
-    ∇poverty = summary.poverty[2].headcount - summary.poverty[1].headcount
-    ∇inequality = summary.inequality[2].gini - summary.inequality[1].gini
+    ∇poverty = summary.poverty[2].all_poverty.headcount - summary.poverty[1].all_poverty.headcount
+    ∇inequality = summary.inequality[2].all_inequality.gini - summary.inequality[1].all_inequality.gini
     # println( summary )
     ∇cost_bn = (summary.income_summary[1][:,:net_cost][2] - summary.income_summary[1][:,:net_cost][1])/1_000_000_000
     ∇child_poverty_pct = (summary.child_poverty[2].prop -    summary.child_poverty[1].prop)*100
