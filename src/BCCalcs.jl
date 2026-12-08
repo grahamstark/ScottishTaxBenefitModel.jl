@@ -41,7 +41,7 @@ function local_getnet( data::Dict, gross::Real ) :: HouseholdResult
     settings = data[:settings]
     hh = data[:hh]
     sys = data[:sys]
-    wage = data[:wage]
+    new_wage = data[:wage]
     pid = data[:pid]
     person = nothing
     if pid == -1
@@ -49,11 +49,8 @@ function local_getnet( data::Dict, gross::Real ) :: HouseholdResult
     else
         person = hh.people[pid]
     end
-    set_wage!( person, gross, wage; switch_status=true )
-    # fixme adust penconts etc.
-    # println( "local_getnet: person.usual_hours_worked=$(person.usual_hours_worked) pid=$(person.pid) wage=$wage gross set to $(person.income[wages])")
+    set_wage!( person, gross, new_wage; switch_status=true )
     hres = do_one_calc( hh, sys, settings )
-    # println( "head's calculated income = $(hres.bus[1].pers[person.pid].income)")
     return hres
 end
 
@@ -221,12 +218,12 @@ function makebc(
     hh         :: Household,
     sys        :: TaxBenefitSystem,
     settings   :: Settings,
-    wage       :: Real = 10.0,  
+    new_wage       :: Real = 10.0,  
     pid        :: BigInt = BigInt(-1),
     bcsettings :: BCSettings = BudgetConstraints.DEFAULT_SETTINGS;
     to_html = true ) :: DataFrame
 
-    max_gross = wage*120
+    max_gross = new_wage*120
     lbcset = BCSettings(
         bcsettings.mingross,
         max_gross,
@@ -239,7 +236,7 @@ function makebc(
     data = Dict( :hh=>deepcopy(hh), 
         :sys=>sys, 
         :settings=>settings, 
-        :wage => wage, 
+        :wage => new_wage, 
         :pid=>pid )
     bc = BudgetConstraints.makebc( data, getnet, lbcset )
     a = pointstoarray( bc )
@@ -302,7 +299,9 @@ function makebc(
         end
         hres2 = local_getnet( data, a[i,1]+bcsettings.increment ) 
         r.label_p1 = inctostr( hres2.income; round_inc=false )
-        diffpct =  100*(hres2.income - hres.income)./bcsettings.increment
+        # arithmetic on two IncomesArrays gives a plain Vector; re-wrap it so
+        # non_zeros can index it by Income
+        diffpct = IncomesArray{Float64}( 100*(hres2.income - hres.income)./bcsettings.increment )
         r.label_pch = non_zeros(diffpct) # ; round_inc=false )      
     end
     out.char_labels = get_char_labels(N)
