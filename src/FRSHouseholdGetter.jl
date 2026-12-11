@@ -232,6 +232,8 @@ module FRSHouseholdGetter
         ratio = 1.0
         sdev = 0.0
         n=0
+        has_nomis = false # NOMIS published a mean for this group and area
+        nomis_cv = 0.0    # NOMIS standard error of the mean, as % of the mean
     end
 
     function addone!( pw :: PopAndWage, wage::Real, weight::Real )
@@ -257,6 +259,9 @@ module FRSHouseholdGetter
             #@show wd.Mean
             if ! ismissing( wd.Mean )
                 pw.ratio = wd.Mean/pw.mean
+                pw.has_nomis = true
+                # Conf__3 is the "Conf %" column after Mean (CSV's normalised names)
+                pw.nomis_cv = coalesce( wd.Conf__3, 0.0 )
             end
             #@show pw.ratio            
         end

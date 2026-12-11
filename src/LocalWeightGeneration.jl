@@ -11,7 +11,7 @@ using .FRSHouseholdGetter
 using .ModelHousehold
 using .RunSettings
 using .Weighting
-using .WeightingData: LA_CODES
+using .WeightingData: WeightingData, LA_CODES
 
 using CSV
 using DataFrames
@@ -245,29 +245,69 @@ function create_la_weights( settings :: Settings )
 end # create_la_weights
 
 
+"NOMIS code for the Scotland row (see `WeightingData.add_ccodes!`)."
+const SCOTLAND_NOMIS_CODE = Symbol("299999999")
+"Local means with a NOMIS standard error above this (% of the mean) aren't used: ratio 1."
+const MAX_NOMIS_CV = 15.0
+"Local relativities are limited to this range."
+const WAGE_RELATIVITY_BOUNDS = (0.7, 1.3)
+
+"""
+Scotland-wide (NOMIS mean)/(FRS mean) for each wage group. The FRS weight for each
+household is the sum of its local authority weights, so this is consistent with the LA runs.
+`WeightingData.WEIGHTS_LA` must be loaded.
+"""
+function create_scotland_earnings_ratios( settings :: Settings )::Dict
+    FRSHouseholdGetter.restore()
+    la = WeightingData.WEIGHTS_LA.weights
+    @assert size(la) != (0,0) "load the LA weights first (WeightingData.init_local_weights)"
+    lacols = [Symbol(c) for c in LA_CODES]
+    scotwt = Dict( (r.hid, r.data_year) => sum( r[c] for c in lacols ) for r in eachrow(la))
+    for hno in 1:settings.num_households
+        hh = FRSHouseholdGetter.get_household( hno )
+        hh.weight = scotwt[(hh.hid, hh.data_year)]
+    end
+    sset = deepcopy( settings )
+    sset.ccode = SCOTLAND_NOMIS_CODE
+    ratios = FRSHouseholdGetter.create_earnings_ratios( sset )
+    FRSHouseholdGetter.restore()
+    return ratios
+end
+
+"""
+One local relativity: (local NOMIS/FRS ratio)/(Scotland NOMIS/FRS ratio), so that only
+the difference from Scotland is applied and the NOMIS year and any FRS/ASHE definition
+differences cancel out. 1 where NOMIS has no mean, or one with a standard error over
+`MAX_NOMIS_CV`%; otherwise limited to `WAGE_RELATIVITY_BOUNDS`.
+"""
+function local_relativity( localpw, scotpw )::Float64
+    if ! (localpw.has_nomis && scotpw.has_nomis) || (localpw.nomis_cv > MAX_NOMIS_CV)
+        return 1.0
+    end
+    return clamp( localpw.ratio/scotpw.ratio, WAGE_RELATIVITY_BOUNDS... )
+end
+
 function create_wage_relativities( settings :: Settings )::DataFrame
     n = length(LA_CODES)
+    scot = create_scotland_earnings_ratios( settings )
+    for (k,pw) in scot
+        pw.has_nomis && println( "Scotland $k: NOMIS/FRS = $(round(pw.ratio,digits=3))" )
+    end
     settings.do_local_run = true
     d = DataFrame()
     nkeys = 0
     for i in 1:n
-        reset = i==1
         settings.ccode = LA_CODES[i]
         FRSHouseholdGetter.restore()
-        @show settings.ccode
         dict = FRSHouseholdGetter.create_local_income_ratios( settings, reset=false )
-        # @show dict
-        @show keys(dict)
         if i == 1
             d[!,:keys] = collect(keys(dict))
             nkeys = length(d.keys)
         end
-        @show d
         d[!,settings.ccode] = zeros(nkeys)
-        for j in 1:nkeys 
+        for j in 1:nkeys
             k = d.keys[j]
-            @show k
-            d[j,settings.ccode]=dict[k].ratio
+            d[j,settings.ccode] = local_relativity( dict[k], scot[k] )
         end
     end
     return d

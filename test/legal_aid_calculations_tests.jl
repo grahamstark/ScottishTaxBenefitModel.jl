@@ -81,12 +81,12 @@ using .SingleHouseholdCalculations: do_one_calc
 
 using .STBOutput: LA_TARGETS
 
-using .HTMLLibs
+# using .HTMLLibs
 
 import .Runner
 
 sys = get_system( year=2023, scotland=true )
-xprint = PrintControls()
+# xprint = PrintControls()
 
 include( "../src/legal_aid_costs_runner.jl")
 
@@ -421,7 +421,7 @@ end
     @test cres.eligible
     println( head )
     println( cres )
-    HTMLLibs.format( hh, hres, hres; settings=settings, print=PrintControls() )
+    # HTMLLibs.format( hh, hres, hres; settings=settings, print=PrintControls() )
 end
   
 @testset "Expenses Test" begin
@@ -454,7 +454,7 @@ end
     @assert r1.extra_allowances ≈ 0 "1 should be 0 was $(pre.bus[1].legalaid.civil.extra_allowances)"
     @assert r2.extra_allowances ≈ 100 "2 should be 100 was $(post.bus[1].legalaid.civil.extra_allowances)"
     @assert (r1.disposable_income - r2.disposable_income) ≈ 100 "inc should be 100 lower is r1=$(r1.disposable_income) r2=$(r2.disposable_income)"
-    @show HTMLLibs.format( pre.bus[1].legalaid.civil, post.bus[1].legalaid.civil )
+    # @show HTMLLibs.format( pre.bus[1].legalaid.civil, post.bus[1].legalaid.civil )
 
     sys3.legalaid.civil.premia.family = 50
     pre = init_household_result( hh )
@@ -466,7 +466,7 @@ end
     @assert r1.extra_allowances ≈ 0 "1 should be 0 was $(pre.bus[1].legalaid.civil.extra_allowances)"
     @assert r2.extra_allowances ≈ 150 "2 should be 100+50 was $(post.bus[1].legalaid.civil.extra_allowances)"
     @assert (r1.disposable_income - r2.disposable_income) ≈ 150 "inc should be 100 lower is r1=$(r1.disposable_income) r2=$(r2.disposable_income)"
-    @show HTMLLibs.format( pre.bus[1].legalaid.civil, post.bus[1].legalaid.civil )
+    # @show HTMLLibs.format( pre.bus[1].legalaid.civil, post.bus[1].legalaid.civil )
 end
 
 """

@@ -164,6 +164,7 @@ function create_all_disability_regressions( ;
     # Term( :region ) + 
     Term( :data_year )+
     Term( :sex )+
+    Term( :scotland )+
     Term( :age )+
     Term( :age_sq ) +
     Term( :num_people ) +
@@ -223,3 +224,12 @@ function create_all_disability_regressions( ;
   CSV.write( joinpath( output_dir, "child_disabilities_ranked.tab"), sickkids; delim='\t' )
   return fm
 end
+#= 2026/7 Invocation on 19-24 FRS all UK
+
+create_all_disability_regressions(;
+  input_dir="/mnt/data/ScotBen/artifacts-dec-2026/", 
+  output_dir="/mnt/data/ScotBen/artifacts-dec-2026/disability/", datayears=[2019,2021,2022,2023,2024],
+  hhfile="model_households-2018-2024-w-enums-2.tab", 
+  peoplefile="model_people-2018-2024-w-enums-2.tab" )
+
+=#
