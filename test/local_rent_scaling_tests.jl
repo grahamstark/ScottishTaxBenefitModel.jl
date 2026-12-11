@@ -74,6 +74,10 @@ end
     settings.local_rent_relativities_file = write_relativities( (cc,b) -> 2.0 )
     @test all( values( local_rent_factors( settings, scot, scot )) .≈ 2.0 )
 
+    # the default is a bare file name, found in augdata
+    @test Settings().local_rent_relativities_file == "psr-la-rent-relativities-psr2026.tab"
+    @test init_local_rent_relativities( Settings(); reset=true ) == 32*4
+
     # missing council/band is an error, not a silent 1.0
     bad = tempname() * ".tab"
     CSV.write( bad, DataFrame( ccode=["S12000036"], bedrooms=[1], relativity=[1.0] ); delim='\t' )

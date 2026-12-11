@@ -23,12 +23,16 @@
 #
 # Year choice: PSR year to end Sept Y covers Oct Y-1 to Sep Y. Ideally average the PSR
 # years either side of the modelled financial year: e.g. for 2024/25 (ScotBen to_y=2024,
-# mid-year Q4 2024), years 2024 and 2025. The committed
-# data/psr-la-rent-relativities-psr2026.tab, for 2026/27, uses 2026 alone, because PSR 2027
-# isn't out until about November 2027:
+# mid-year Q4 2024), years 2024 and 2025. psr-la-rent-relativities-psr2026.tab, for
+# 2026/27, uses 2026 alone, because PSR 2027 isn't out until about November 2027.
 #
+# The model reads the output from the augdata artifact (the default
+# settings.local_rent_relativities_file is a bare name, looked for there), so write it
+# into the augdata being built, using that augdata's council -> BRMA mapping so the two agree:
+#
+#   A=/mnt/data/ScotBen/artifacts-dec-2026/augdata
 #   julia --project scripts/make-psr-la-rent-relativities.jl data/local/psr_brma_rents.csv \
-#       data/local/la_to_brma_approx_mappings.csv data/psr-la-rent-relativities-psr2026.tab 2026
+#       $A/la_to_brma_approx_mappings.csv $A/psr-la-rent-relativities-psr2026.tab 2026
 #
 using CSV, DataFrames, Statistics
 

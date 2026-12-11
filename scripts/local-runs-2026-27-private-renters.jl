@@ -24,7 +24,8 @@ using CSV, DataFrames, Observables, StatsBase
 const INPUTS = (
     # Council x size rent relativities from the PSR open data
     # (scripts/make-psr-la-rent-relativities.jl). PSR 2026 is the latest year until ~Nov 2027.
-    rent_relativities = joinpath( "data", "psr-la-rent-relativities-psr2026.tab" ),
+    # A bare file name is looked for in augdata (WeightingData.local_rent_relativities_path).
+    rent_relativities = "psr-la-rent-relativities-psr2026.tab",
     # Output folder
     outdir = joinpath( "output", "local-2026-27" ))
 

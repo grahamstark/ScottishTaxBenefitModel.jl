@@ -346,6 +346,18 @@ fragile.
 - **`data/targets/dec-2026-updates/`:** check that it holds only published statistics
   before committing it.
 - **Load WAS round 8 into `dictionaries`.**
+- **Welsh rows in the Scottish LHA files:** every `augdata/lha_rates_scotland_*.csv`
+  has 22 Welsh BRMA rows (lines 20–41), left over from an old project. Scottish runs
+  never look them up, so deleting them changes nothing. The 2024/25 file's Cardiff row
+  is a copy of Caerphilly's.
+- **Out-of-date rUK LHA averages:** the rUK parameter files for 2024/25 to 2027/28
+  (`params/sys_20*_ruk.jl`) all read `augdata/brma-2023-2024-country-averages.csv`.
+  Those figures predate the April 2024 LHA reset, so they're too low (Scotland 1-bed
+  £94/wk against Glasgow's £160), and UK-wide runs understate rents above the cap.
+  Scottish runs don't use this file.
+- **`params/sys_2026_27_scotland.jl` reads `lha_rates_scotland_2025_26.csv`:** it should
+  read the 2026/27 file. The Scottish rates are the same (frozen since 2024/25), so
+  results don't change.
 
 ## Update log
 

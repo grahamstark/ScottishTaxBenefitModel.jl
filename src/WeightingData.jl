@@ -337,12 +337,23 @@ The PSR '1 bedroom shared' (room) category is not used: FRS sharers report whole
 psr_band( bedrooms :: Integer ) :: Int = clamp( bedrooms, 1, 4 )
 
 """
+Full path of the rent relativities file: a bare file name (the default,
+e.g. `psr-la-rent-relativities-psr2026.tab`) is in the augdata artifact, alongside the
+LHA rates and the council -> BRMA mapping; anything with a directory is used as given.
+"""
+function local_rent_relativities_path( settings :: Settings ) :: String
+    fname = settings.local_rent_relativities_file
+    return dirname( fname ) == "" ? joinpath( Utils.qualified_artifact( "augdata" ), fname ) : fname
+end
+
+"""
 Load council x band rent relativities from `settings.local_rent_relativities_file`
-(tab-separated; columns `ccode`, `bedrooms`, `relativity`). Errors if any council/band is missing.
+(tab-separated; columns `ccode`, `bedrooms`, `relativity`; see `local_rent_relativities_path`).
+Errors if any council/band is missing.
 Reloads if `reset`, or if the settings name a different file from the one loaded.
 """
 function init_local_rent_relativities( settings :: Settings; reset = false ) :: Int
-    fname = settings.local_rent_relativities_file
+    fname = local_rent_relativities_path( settings )
     if reset || isempty( LOCAL_RENT_RELATIVITIES ) || (fname != LOCAL_RENT_RELATIVITIES_FILE[])
         isfile( fname ) || error( "local rent scaling is on but relativities file '$fname' not found" )
         d = CSV.File( fname; delim='\t' ) |> DataFrame
