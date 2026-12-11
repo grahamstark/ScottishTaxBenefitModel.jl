@@ -301,4 +301,106 @@ function update_local_incomes!( hh :: Household, settings::Settings )
     end
 end
 
+#
+# Local rent scaling (private renters).
+#
+# A local run reweights the national FRS sample to a council but leaves rents at national
+# levels. These functions scale private renters' gross_rent so that, for each PSR property
+# size band b, the council-weighted mean rent equals
+#
+#     model_scotland_mean[b] * PSR_BRMA[b] / PSR_Scotland[b]
+#
+# i.e. the FRS (mostly sitting-tenant) rent level, with the spatial pattern taken from the
+# Scottish Government Private Sector Rent Statistics. The factor applied is
+#
+#     relativity[ccode, b] * model_scotland_mean[b] / model_la_mean[b]
+#
+# where model_la_mean uses the council weights, so composition already captured by the
+# reweighting is not counted twice. Relativities are prepared outside the model
+# (scripts/make-psr-la-rent-relativities.jl), one row per council and band.
+#
+# Limitation: PSR publishes by Broad Rental Market Area (BRMA), not council, and the
+# council -> BRMA mapping (la_to_brma_approx_mappings.csv) is approximate. Councils sharing
+# a BRMA get the same relativity: e.g. Edinburgh, East Lothian and Midlothian all get the
+# Lothian figure, which probably understates Edinburgh and overstates the other two; the
+# same goes for the Ayrshires, Forth Valley and the other shared BRMAs. Councils split
+# between BRMAs (e.g. East Renfrewshire) take the BRMA covering most of their population.
+#
+const LOCAL_RENT_RELATIVITIES = Dict{Tuple{Symbol,Int},Float64}()
+# file LOCAL_RENT_RELATIVITIES was loaded from: a different file in the settings forces a reload
+const LOCAL_RENT_RELATIVITIES_FILE = Ref("")
+
+"""
+PSR property-size band for an FRS household: studios (0 bedrooms) count as 1, 4+ as 4.
+The PSR '1 bedroom shared' (room) category is not used: FRS sharers report whole-dwelling rents.
+"""
+psr_band( bedrooms :: Integer ) :: Int = clamp( bedrooms, 1, 4 )
+
+"""
+Load council x band rent relativities from `settings.local_rent_relativities_file`
+(tab-separated; columns `ccode`, `bedrooms`, `relativity`). Errors if any council/band is missing.
+Reloads if `reset`, or if the settings name a different file from the one loaded.
+"""
+function init_local_rent_relativities( settings :: Settings; reset = false ) :: Int
+    fname = settings.local_rent_relativities_file
+    if reset || isempty( LOCAL_RENT_RELATIVITIES ) || (fname != LOCAL_RENT_RELATIVITIES_FILE[])
+        isfile( fname ) || error( "local rent scaling is on but relativities file '$fname' not found" )
+        d = CSV.File( fname; delim='\t' ) |> DataFrame
+        empty!( LOCAL_RENT_RELATIVITIES )
+        LOCAL_RENT_RELATIVITIES_FILE[] = ""
+        for r in eachrow( d )
+            LOCAL_RENT_RELATIVITIES[(Symbol(strip(string(r.ccode))), Int(r.bedrooms))] = Float64(r.relativity)
+        end
+        for cc in LA_CODES, b in 1:4
+            if ! haskey( LOCAL_RENT_RELATIVITIES, (cc,b))
+                empty!( LOCAL_RENT_RELATIVITIES ) # don't leave a half-loaded file in place
+                error( "no rent relativity for council $cc, $b bedroom(s) in $fname" )
+            end
+        end
+        LOCAL_RENT_RELATIVITIES_FILE[] = fname
+    end
+    return length( LOCAL_RENT_RELATIVITIES )
+end
+
+"""
+Weighted mean gross rent of private renters with positive rent, by PSR band,
+using each household's current `weight`.
+"""
+function private_rent_means( hhlds :: AbstractVector ) :: Dict{Int,Float64}
+    tot = zeros(4)
+    wt = zeros(4)
+    for hh in hhlds
+        (is_private_renter( hh.tenure ) && (hh.gross_rent > 0)) || continue
+        b = psr_band( hh.bedrooms )
+        tot[b] += hh.weight * hh.gross_rent
+        wt[b] += hh.weight
+    end
+    return Dict( b => tot[b]/wt[b] for b in 1:4 if wt[b] > 0 )
+end
+
+"""
+Scaling factor by band for `settings.ccode`. `scot_means` must come from national weights,
+`la_means` from the council's weights (both on unscaled rents).
+"""
+function local_rent_factors(
+    settings :: Settings,
+    scot_means :: Dict{Int,Float64},
+    la_means :: Dict{Int,Float64} ) :: Dict{Int,Float64}
+    init_local_rent_relativities( settings )
+    f = Dict{Int,Float64}()
+    for b in 1:4
+        (haskey( scot_means, b ) && haskey( la_means, b )) || continue
+        f[b] = LOCAL_RENT_RELATIVITIES[(settings.ccode,b)] * scot_means[b] / la_means[b]
+    end
+    return f
+end
+
+"""
+Scale one household's rent. Only private renters with positive rent change.
+"""
+function update_local_rent!( hh :: Household, factors :: Dict{Int,Float64} )
+    (is_private_renter( hh.tenure ) && (hh.gross_rent > 0)) || return
+    hh.gross_rent *= get( factors, psr_band( hh.bedrooms ), 1.0 )
+end
+
 end # WeightingData module
