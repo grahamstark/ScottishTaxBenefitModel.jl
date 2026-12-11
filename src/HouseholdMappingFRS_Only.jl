@@ -425,6 +425,11 @@ function create_household(
         hh_model[hhno, :dwelling] = DwellingType(max(-1,coalesce(hh.typeacc,-1)))
         hh_model[hhno, :region] = Standard_Region(max(-1,coalesce(hh.gvtregn,-1)))
         ctb = max(-1,coalesce( hh.ctband, -1 ))
+        # this hack is because I added bands I..K to the enum,
+        # so 10 maps to Band_J, not Household_not_valued_separately (12)
+        if ctb == 10 
+            ctb = 12
+        end
         hh_model[hhno, :ct_band] = CT_Band(ctb)
         hh_model[hhno, :weight] = hh.gross4
         # hh_model[hhno, :tenure] = hh.tentyp2 > 0 ? Tenure_Type(hh.tentyp2) :

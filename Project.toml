@@ -29,6 +29,7 @@ FromFile = "ff7dd447-1dcb-4ce3-b8ac-22a812192de7"
 GLM = "38e38edf-8417-5370-95a0-9cbb8c7f171a"
 HttpCommon = "77172c1b-203f-54ac-aa54-3f1198fe9f90"
 Infiltrator = "5903a43b-9cc3-4c30-8d17-598619ec4e9b"
+InlineStrings = "842dd82b-1e85-43dc-bf29-5d0ee9dffc48"
 IterableTables = "1c8ee90f-4401-5389-894e-7a04a3dc0f4d"
 IteratorInterfaceExtensions = "82899510-4779-5014-852e-03e436cf321d"
 JLD2 = "033835bb-8acc-5ee8-8aae-3f567f8a3819"
@@ -72,7 +73,6 @@ UUIDs = "cf7118a7-6976-5b1a-9a39-7adc72f591a4"
 XLSX = "fdbf4ff8-1666-58a4-91e7-1b58723a45e0"
 
 [sources]
-
 PovertyAndInequalityMeasures = {rev = "master", url = "https://github.com/grahamstark/PovertyAndInequalityMeasures.jl"}
 SurveyDataWeighting = {rev = "master", url = "https://github.com/grahamstark/SurveyDataWeighting.jl"}
 
@@ -98,6 +98,7 @@ FromFile = "0.1, 0.2, 1"
 GLM = "1, 3"
 HttpCommon = "0.5.0, 1"
 Infiltrator = "1, 3"
+InlineStrings = "1.4.6"
 IterableTables = "1, 3"
 IteratorInterfaceExtensions = "1, 2, 3"
 JLD2 = "0.4, 0.5, 1"

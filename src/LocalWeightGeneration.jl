@@ -101,8 +101,8 @@ function weight_to_la(
          upper_multiple     = settings.upper_multiple,
          tol                = 0.000001 )
     weighted_popn = (weights'*mdata)'
-    println( "weighted_popn = $weighted_popn" )
-    @assert weighted_popn ≈ vtargets       
+    @show hcat(vtargets,weighted_popn)'
+    @assert isapprox( weighted_popn, vtargets; rtol=0.000001 )
     if settings.weight_type in [bounded_chi_square, bounded_raking ]
     # check the constrainted methods keep things inside ll and ul
         for r in 1:nhhlds
@@ -149,35 +149,6 @@ function create_model_dataset(
     end
     return df
 end
-
-#=
-
-using Revise
-using ScottishTaxBenefitModel
-using .ModelHousehold
-using .Definitions
-using .FRSHouseholdGetter
-using .RunSettings
-using .Weighting
-using .LocalWeightGeneration
-using SurveyDataWeighting
-using CSV
-using StatsBase
-using PrettyTables
-using DataFrames
-
-merged_census_files = load_census_2024()
-settings = Settings()
-
-settings.num_households, settings.num_people = FRSHouseholdGetter.initialise( settings )
-df = create_model_dataset( 
-    settings,
-    initialise_model_dataframe_scotland_la, 
-    make_model_dataframe_row! )
-
-targets = merged_census_files[merged_census_files.authority_code.==:S12000050,:][1,:] 
-# :S12000049 S1200001 3S12000027 North Lanarkshire S12000050
-=#
 
 # FIXME replace hcomp & hh_size with a single fancier hh composition variable
 const INCLUDES_URBAN = Set{Integer}([
@@ -227,6 +198,7 @@ function create_la_weights( settings :: Settings )
     merged_census_files = load_census_2024()
     
     settings.num_households, settings.num_people = initialise( settings )
+    settings.weight_type = bounded_raking
     outweights = DataFrame()
     outweights.data_year = zeros(Int, settings.num_households)
     outweights.hid = zeros(BigInt, settings.num_households)
@@ -247,12 +219,12 @@ function create_la_weights( settings :: Settings )
         println( "targets.Authority=$(targets.Authority)")
         incls = INCLUDES_RURAL
         if row.authority_code in RURAL
-            settings.lower_multiple = 0.0
+            settings.lower_multiple = 0.00
             settings.upper_multiple = 20.0
             incls = INCLUDES_RURAL 
         elseif row.authority_code in SEMI_URBAN 
             settings.lower_multiple = 0.00
-            settings.upper_multiple = 10.0
+            settings.upper_multiple = 8.0
             incls = INCLUDES_SEMI_URBAN
         elseif row.authority_code in URBAN 
             settings.lower_multiple = 0.0

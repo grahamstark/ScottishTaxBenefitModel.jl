@@ -22,7 +22,7 @@ function load_sys_2027_28_scotland!( sys :: TaxBenefitSystem{T} ) where T
     # sys.nmt_bens.carers.scottish_supplement = 0.0 # FROM APRIL 2021
     sys.nmt_bens.carers.scottish_supplement = 293.50 # FROM APRIL 2021 !!! Check 2024
   
-    brmapath = joinpath( qualified_artifact( "augdata" ), "lha_rates_scotland_2025_26.csv")
+    brmapath = joinpath( qualified_artifact( "augdata" ), "lha_rates_scotland_2026_27.csv")
     sys.hr.brmas = loadBRMAs( 4, T, brmapath )
     sys.loctax.ct.band_d = Dict([
         :S12000033 =>   1747.34     , # Aberdeen City        (+6.8%)
