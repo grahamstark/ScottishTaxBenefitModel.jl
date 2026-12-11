@@ -23,6 +23,8 @@ using Preferences
 using Printf
 using PrettyTables
 using StatsBase
+using UUIDs
+using ..EnumeratedArrays # to_html shows their non-zero entries
 
 export 
    @exported_enum, 
@@ -70,6 +72,9 @@ export
    renameif!,
    riskyhash,
    to_md_table,
+   to_html,
+   html_view,
+   html_escape,
    to_categorical,
    todays_date, 
    qualified_artifact,
@@ -1057,6 +1062,235 @@ function to_md_table( f; exclude=[], depth=0 ) :: String
     end
     return s;
 end
+
+# ---------------------------------------------------------------------
+# HTML display of arbitrary values: model households, results, parameters...
+#
+#   to_html( hh )                       # a String: an HTML fragment
+#   to_html( hh; exclude=[:onerand], hide_zeros=true, open_depth=2 )
+#   html_view( hh )                     # displays as HTML in Pluto/Jupyter
+#
+# Structs become two-column tables: simple fields (numbers, strings, enums,
+# dates, short vectors) as rows, then each nested struct, Dict, DataFrameRow
+# or vector of structs as a collapsible <details> section, recursively.
+# EnumeratedArrays (e.g. incomes) show their non-zero entries only. Text is
+# HTML-escaped. The output is a fragment with a small scoped <style>, so it can
+# go straight into a notebook cell or a web page.
+#
+# For machine-readable output use JSON.json(x) instead; this is for people.
+# ---------------------------------------------------------------------
+
+"Escape text for HTML."
+html_escape( s ) :: String = replace( string(s),
+    "&" => "&amp;", "<" => "&lt;", ">" => "&gt;", "\"" => "&quot;", "'" => "&#39;" )
+
+const _THOUSANDS = r"(?<=\d)(?=(\d{3})+$)"
+
+"1234567.891 => \"1,234,567.89\"; small non-zero numbers get 4 significant figures."
+function _html_number( x :: AbstractFloat ) :: String
+   isfinite( x ) || return string( x )
+   iszero( x ) && return "0"
+   abs( x ) < 0.01 && return @sprintf( "%.4g", x )
+   intpart, frac = split( @sprintf( "%.2f", x ), "." )
+   neg = startswith( intpart, "-" )
+   grouped = replace( neg ? intpart[2:end] : intpart, _THOUSANDS => "," )
+   return (neg ? "-" : "") * grouped * "." * frac
+end
+_html_number( x :: Bool ) :: String = x ? "yes" : "no"
+# Integers are mostly ids, years and counts, so no thousands separators.
+_html_number( x :: Integer ) :: String = string( x )
+_html_number( x :: Number ) :: String = string( x ) # Rationals, Complex etc.
+
+const _HTML_STYLE = """
+<style>
+.stbv { font-family: system-ui, sans-serif; font-size: 0.9em; line-height: 1.35; }
+.stbv table { border-collapse: collapse; margin: 0.2em 0 0.4em 0; }
+.stbv th, .stbv td { padding: 0.15em 0.7em; border-bottom: 1px solid rgba(128,128,128,0.25);
+   text-align: left; vertical-align: top; }
+.stbv th { font-weight: 600; white-space: nowrap; }
+.stbv td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stbv .muted { opacity: 0.55; font-style: italic; }
+.stbv details { margin: 0.15em 0 0.15em 0.6em; padding-left: 0.6em;
+   border-left: 2px solid rgba(128,128,128,0.3); }
+.stbv summary { cursor: pointer; font-weight: 600; padding: 0.1em 0; }
+.stbv summary .type { font-weight: normal; opacity: 0.55; margin-left: 0.5em; }
+</style>
+"""
+
+# What kind of thing a value is, for layout: simple values are table rows,
+# everything else gets its own section.
+_html_is_simple( x ) = x isa Union{Nothing,Missing,Number,AbstractString,Symbol,Char,Enum,Dates.TimeType,UUID,Type}
+_html_is_simple( x :: Union{AbstractVector,Tuple} ) =
+   ! (x isa EnumeratedArray) && length( x ) <= 12 && all( _html_is_simple, x )
+_html_is_struct( x ) = isstructtype( typeof(x) ) && ! _html_is_simple( x ) &&
+   ! (x isa Union{AbstractArray,AbstractDict,Tuple,NamedTuple,DataFrameRow,AbstractDataFrame,Function})
+
+"Short type label shown beside a section heading."
+function _html_typelabel( x ) :: String
+   x isa EnumeratedArray && return "non-zero entries only"
+   x isa AbstractDataFrame && return "$(nrow(x)) × $(ncol(x)) DataFrame"
+   x isa DataFrameRow && return "data row, $(length(x)) columns"
+   x isa Union{AbstractVector,Tuple} && return "$(length(x)) item" * (length(x) == 1 ? "" : "s")
+   x isa AbstractDict && return "$(length(x)) entr" * (length(x) == 1 ? "y" : "ies")
+   return string( nameof( typeof( x )))
+end
+
+"One simple value as inline HTML: (html, is_numeric)."
+function _html_simple( x; pretty_enums = true ) :: Tuple{String,Bool}
+   x === nothing && return ("<span class='muted'>none</span>", false)
+   x === missing && return ("<span class='muted'>missing</span>", false)
+   x isa Number && return (_html_number( x ), true)
+   x isa Enum && return (html_escape( pretty_enums ? pretty( x ) : string( x )), false)
+   x isa AbstractString && return (isempty( x ) ? "<span class='muted'>empty</span>" : html_escape( x ), false)
+   x isa Union{AbstractVector,Tuple} && return (isempty( x ) ? "<span class='muted'>empty</span>" :
+      join( (first( _html_simple( v; pretty_enums )) for v in x), ", " ), false)
+   return (html_escape( string( x )), false)
+end
+
+struct _HTMLOpts
+   exclude :: Vector{Symbol}
+   hide_zeros :: Bool
+   open_depth :: Int
+   max_depth :: Int
+   max_items :: Int
+   pretty_enums :: Bool
+end
+
+_html_is_zero( v ) = v === nothing || (v isa Number && iszero( v )) || (v isa EnumeratedArray && all( iszero, v ))
+
+"A two-column table from (label, value) pairs: simple values as rows, the rest as sections."
+function _html_table( io::IO, pairs, depth::Int, opts::_HTMLOpts, seen::IdSet )
+   simple = Tuple{String,Any}[]
+   nested = Tuple{String,Any}[]
+   for (k, v) in pairs
+      opts.hide_zeros && _html_is_zero( v ) && continue
+      push!( _html_is_simple( v ) ? simple : nested, (k, v) )
+   end
+   if ! isempty( simple )
+      print( io, "<table>" )
+      for (k, v) in simple
+         s, isnum = _html_simple( v; pretty_enums = opts.pretty_enums )
+         print( io, "<tr><th>", html_escape( k ), "</th><td", isnum ? " class='num'" : "", ">", s, "</td></tr>" )
+      end
+      print( io, "</table>" )
+   end
+   for (k, v) in nested
+      _html_section( io, k, v, depth, opts, seen )
+   end
+end
+
+"A collapsible section holding one non-simple value."
+function _html_section( io::IO, label, x, depth::Int, opts::_HTMLOpts, seen::IdSet )
+   tl = _html_typelabel( x )
+   print( io, "<details", depth < opts.open_depth ? " open" : "", "><summary>", html_escape( label ),
+      string( label ) == tl ? "" : "<span class='type'>" * html_escape( tl ) * "</span>", "</summary>" )
+   _html_body( io, x, depth + 1, opts, seen )
+   print( io, "</details>" )
+end
+
+_html_key( k::Enum, opts ) = opts.pretty_enums ? pretty( k ) : string( k )
+_html_key( k, opts ) = string( k )
+
+"Entries of a Dict or vector, with a cap on how many are shown."
+function _html_items( io::IO, items, n::Int, depth::Int, opts::_HTMLOpts, seen::IdSet )
+   n == 0 && return print( io, "<span class='muted'>empty</span>" )
+   _html_table( io, Iterators.take( items, opts.max_items ), depth, opts, seen )
+   n > opts.max_items && print( io, "<span class='muted'>… $(n - opts.max_items) more</span>" )
+end
+
+# The body of a non-simple value, by kind.
+function _html_body( io::IO, x, depth::Int, opts::_HTMLOpts, seen::IdSet )
+   if depth > opts.max_depth
+      print( io, "<span class='muted'>… (nested deeper than max_depth=$(opts.max_depth))</span>" )
+      return
+   end
+   tracked = ismutable( x )
+   if tracked && (x in seen)
+      print( io, "<span class='muted'>… (a reference back to an enclosing value)</span>" )
+      return
+   end
+   tracked && push!( seen, x )
+   try
+      if x isa EnumeratedArray
+         nz = collect( nonzero_pairs( x ))
+         isempty( nz ) ? print( io, "<span class='muted'>all zero</span>" ) :
+            _html_table( io, ((_html_key( k, opts ), v) for (k, v) in nz), depth, opts, seen )
+      elseif x isa AbstractDict
+         ks = collect( keys( x ))
+         ks = try sort( ks ) catch; ks end
+         _html_items( io, ((_html_key( k, opts ), x[k]) for k in ks), length( ks ), depth, opts, seen )
+      elseif x isa DataFrameRow
+         _html_table( io, ((string(n), x[n]) for n in names( x )), depth, opts, seen )
+      elseif x isa AbstractDataFrame
+         n = min( nrow( x ), opts.max_items )
+         print( io, repr( MIME"text/html"(), first( x, n )))
+         nrow( x ) > n && print( io, "<span class='muted'>… $(nrow( x ) - n) more rows</span>" )
+      elseif x isa NamedTuple
+         _html_table( io, ((pretty(k), v) for (k, v) in pairs( x )), depth, opts, seen )
+      elseif x isa Union{AbstractVector,Tuple}
+         _html_items( io, ((string(i), v) for (i, v) in enumerate( x )), length( x ), depth, opts, seen )
+      elseif x isa AbstractArray
+         print( io, "<pre>", html_escape( repr( MIME"text/plain"(), x )), "</pre>" )
+      elseif _html_is_struct( x )
+         fields = (n for n in fieldnames( typeof(x) ) if ! (n in opts.exclude) && isdefined( x, n ))
+         _html_table( io, ((pretty(n), getfield( x, n )) for n in fields), depth, opts, seen )
+      else
+         print( io, html_escape( repr( x )))
+      end
+   finally
+      tracked && delete!( seen, x )
+   end
+end
+
+"""
+    to_html( x; title, exclude, hide_zeros, open_depth, max_depth, max_items, pretty_enums ) :: String
+
+`x` (a household, person, result, parameter system, Dict, vector ...) as an HTML
+fragment: nested tables with collapsible sections. Safe for any value: text is
+escaped, loops are cut off, long collections are truncated.
+
+- `title`: heading for the outer section (default: the type name).
+- `exclude`: field names to leave out at every level, e.g. `[:onerand]`.
+- `hide_zeros`: leave out fields that are zero or `nothing`, and all-zero EnumeratedArrays.
+- `open_depth`: sections nested less deeply than this start open (default 1: just the outer one).
+- `max_depth`, `max_items`: limits on nesting, and on Dict/vector/DataFrame entries shown.
+- `pretty_enums`: show `Private_Rented_Furnished` as "Private Rented Furnished".
+"""
+function to_html( x;
+   title = nothing,
+   exclude = Symbol[],
+   hide_zeros :: Bool = false,
+   open_depth :: Int = 1,
+   max_depth :: Int = 12,
+   max_items :: Int = 100,
+   pretty_enums :: Bool = true ) :: String
+   opts = _HTMLOpts( Symbol.( exclude ), hide_zeros, open_depth, max_depth, max_items, pretty_enums )
+   io = IOBuffer()
+   print( io, _HTML_STYLE, "<div class='stbv'>" )
+   if _html_is_simple( x )
+      print( io, first( _html_simple( x; pretty_enums )))
+   else
+      label = isnothing( title ) ? string( nameof( typeof( x ))) : string( title )
+      _html_section( io, label, x, 0, opts, IdSet() )
+   end
+   print( io, "</div>" )
+   return String( take!( io ))
+end
+
+"A value wrapped so that notebooks and `display` show it as HTML (see `to_html`)."
+struct HTMLView
+   html :: String
+end
+
+"""
+    html_view( x; kwargs... )
+
+Wrap `x` for display as HTML in Pluto, Jupyter or anything that shows `text/html`.
+Takes the same keywords as `to_html`, e.g. `html_view( hh; exclude=[:onerand], hide_zeros=true )`.
+"""
+html_view( x; kwargs... ) = HTMLView( to_html( x; kwargs... ))
+Base.show( io::IO, ::MIME"text/html", v::HTMLView ) = print( io, v.html )
+Base.show( io::IO, v::HTMLView ) = print( io, "HTMLView(", length( v.html ), " characters of HTML)" )
 
 """
 Hash of all (??) the elements of the things in the struct `things`

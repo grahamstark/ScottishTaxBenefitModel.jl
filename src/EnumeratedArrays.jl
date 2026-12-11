@@ -104,6 +104,32 @@ Base.copy(a::EnumeratedArray{E,V}) where {E,V} = EnumeratedArray{E,V}(copy(a.val
 Base.similar(::EnumeratedArray{E}, ::Type{T}, dims::Dims{1}) where {E,T} =
     EnumeratedArray{E,T}(Vector{T}(undef, dims[1]))
 
+"""
+From another EnumeratedArray of the same enum, or any vector of the right length:
+copies, converting the values to `V`. Re-wrapping an EnumeratedArray is harmless.
+"""
+EnumeratedArray{E,V}(a::AbstractVector) where {E<:Enum,V} =
+    EnumeratedArray{E,V}(Vector{V}(collect(a)))
+
+# ---------------------------------------------------------------------
+# Arithmetic and broadcasting keep the type:
+#   a1 - a2, a1 + a2, -a, 2a, a/2, a1 .* a2, max.(a, 0), a .+ 1 ...
+# all give an EnumeratedArray over the same enum (element type from the
+# result, so Int + Float64 gives Float64). Julia does all of these by
+# broadcasting, so a broadcast style is all it takes.
+# - Mixed with a plain vector of the right length: still an EnumeratedArray.
+# - Two different enums: an error, since the positions don't correspond.
+# - Mixed with a matrix: an ordinary Array, as usual.
+# ---------------------------------------------------------------------
+struct EnumeratedStyle{E} <: Broadcast.AbstractArrayStyle{1} end
+EnumeratedStyle{E}(::Val{1}) where {E} = EnumeratedStyle{E}()
+EnumeratedStyle{E}(::Val{N}) where {E,N} = Broadcast.DefaultArrayStyle{N}()
+Base.BroadcastStyle(::Type{<:EnumeratedArray{E}}) where {E} = EnumeratedStyle{E}()
+Base.BroadcastStyle(::EnumeratedStyle{E1}, ::EnumeratedStyle{E2}) where {E1,E2} =
+    throw(ArgumentError("can't combine EnumeratedArrays over different enums ($E1 and $E2)"))
+Base.similar(bc::Broadcast.Broadcasted{EnumeratedStyle{E}}, ::Type{T}) where {E,T} =
+    EnumeratedArray{E,T}(Vector{T}(undef, length(bc)))
+
 for f in (:push!, :append!, :pop!, :popfirst!, :pushfirst!, :resize!, :deleteat!, :insert!)
     @eval Base.$f(::EnumeratedArray, args...; kwargs...) =
         error("$($f) is not supported: an EnumeratedArray's size is fixed by its enum")

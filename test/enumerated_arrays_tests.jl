@@ -15,6 +15,8 @@ using JSON
     ea_tax = 900
 end
 
+@enum EATestOther ea_x ea_y ea_z
+
 const EA = EnumeratedArray{EATestIncome,Float64}
 
 @testset "EnumeratedArrays" begin
@@ -60,6 +62,36 @@ const EA = EnumeratedArray{EATestIncome,Float64}
         @test a.ea_wage == 2.0                     # copy is independent
         i .= 0
         @test all(iszero, i)
+    end
+
+    @testset "arithmetic keeps the type" begin
+        a = EA(ea_wage = 10, ea_tax = 2)
+        b = EA(ea_wage = 4, ea_pension = 1)
+        for r in (a - b, a + b, -a, 2a, a * 2, a / 2, a .* b, a .+ 1, max.(a .- 5, 0), abs.(a - b))
+            @test r isa EA
+        end
+        @test (a - b).ea_wage == 6.0
+        @test (a - b).ea_pension == -1.0
+        @test (100 * (a - b) ./ 2).ea_tax == 100.0
+        # element type follows the result
+        ai = EnumeratedArray{EATestIncome,Int}([1, 2, 3])
+        @test ai + ai isa EnumeratedArray{EATestIncome,Int}
+        @test ai + a isa EA
+        @test ai / 2 isa EA
+        @test map(x -> x > 1, a) isa EnumeratedArray{EATestIncome,Bool}
+        # with a plain vector of the right length: still enumerated
+        @test a + [1.0, 1.0, 1.0] isa EA
+        @test [1.0, 1.0, 1.0] - a isa EA
+        @test_throws DimensionMismatch a + [1.0, 2.0]
+        # in place still works, and stays the same object
+        c = copy(a)
+        c .-= b
+        @test c isa EA && c == a - b
+        # different enums don't mix
+        @test_throws ArgumentError a + EnumeratedArray{EATestOther,Float64}([1.0, 2.0, 3.0])
+        # re-wrapping (as older code does) is harmless
+        @test EA(a - b) == a - b
+        @test EA(ai) == [1.0, 2.0, 3.0]
     end
 
     @testset "nonzero_pairs" begin

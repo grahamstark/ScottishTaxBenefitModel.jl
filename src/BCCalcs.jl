@@ -299,9 +299,8 @@ function makebc(
         end
         hres2 = local_getnet( data, a[i,1]+bcsettings.increment ) 
         r.label_p1 = inctostr( hres2.income; round_inc=false )
-        # arithmetic on two IncomesArrays gives a plain Vector; re-wrap it so
-        # non_zeros can index it by Income
-        diffpct = IncomesArray{Float64}( 100*(hres2.income - hres.income)./bcsettings.increment )
+        # arithmetic on IncomesArrays gives an IncomesArray, so non_zeros can index it by Income
+        diffpct = 100*(hres2.income - hres.income)./bcsettings.increment
         r.label_pch = non_zeros(diffpct) # ; round_inc=false )      
     end
     out.char_labels = get_char_labels(N)

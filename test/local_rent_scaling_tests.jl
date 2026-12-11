@@ -20,7 +20,8 @@ function write_relativities( f )
     return fname
 end
 
-function make_hh( tenure, bedrooms, rent, weight )
+# not called make_hh: that would hide ExampleHelpers.make_hh from the tests that run after this one
+function make_rent_test_hh( tenure, bedrooms, rent, weight )
     hh = deepcopy( get_example( single_hh ))
     hh.tenure = tenure
     hh.bedrooms = bedrooms
@@ -42,11 +43,11 @@ end
 
     # national weights
     hhs = [
-        make_hh( Private_Rented_Unfurnished, 2, 200.0, 1.0 ),
-        make_hh( Private_Rented_Furnished,   2, 100.0, 1.0 ),
-        make_hh( Council_Rented,             2,  80.0, 1.0 ),  # not private: ignored and unchanged
-        make_hh( Private_Rented_Unfurnished, 2,   0.0, 5.0 ),  # zero rent: ignored and unchanged
-        make_hh( Owned_outright,             3,   0.0, 1.0 ) ]
+        make_rent_test_hh( Private_Rented_Unfurnished, 2, 200.0, 1.0 ),
+        make_rent_test_hh( Private_Rented_Furnished,   2, 100.0, 1.0 ),
+        make_rent_test_hh( Council_Rented,             2,  80.0, 1.0 ),  # not private: ignored and unchanged
+        make_rent_test_hh( Private_Rented_Unfurnished, 2,   0.0, 5.0 ),  # zero rent: ignored and unchanged
+        make_rent_test_hh( Owned_outright,             3,   0.0, 1.0 ) ]
     scot = private_rent_means( hhs )
     @test scot[2] ≈ 150.0
     @test !haskey( scot, 3 )
