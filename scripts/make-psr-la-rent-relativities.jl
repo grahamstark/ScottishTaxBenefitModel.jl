@@ -19,15 +19,21 @@
 #    rent column's units.)
 #
 # Usage:
-#   julia --project scripts/make-psr-la-rent-relativities.jl <psr.csv> <la_to_brma.csv> <out.tab> 2024 2025
+#   julia --project scripts/make-psr-la-rent-relativities.jl <psr.csv> <la_to_brma.csv> <out.tab> <year> [year...]
 #
-# Year choice: PSR year to end Sept Y covers Oct Y-1 to Sep Y. For financial year 2024/25
-# (ScotBen to_y=2024, mid-year Q4 2024), average PSR years 2024 and 2025.
+# Year choice: PSR year to end Sept Y covers Oct Y-1 to Sep Y. Ideally average the PSR
+# years either side of the modelled financial year: e.g. for 2024/25 (ScotBen to_y=2024,
+# mid-year Q4 2024), years 2024 and 2025. The committed
+# data/psr-la-rent-relativities-psr2026.tab, for 2026/27, uses 2026 alone, because PSR 2027
+# isn't out until about November 2027:
+#
+#   julia --project scripts/make-psr-la-rent-relativities.jl data/local/psr_brma_rents.csv \
+#       data/local/la_to_brma_approx_mappings.csv data/psr-la-rent-relativities-psr2026.tab 2026
 #
 using CSV, DataFrames, Statistics
 
 const SCOTLAND_BCODE = "S92000003"
-const MIN_RECORDS = 30   # mean records per year below this: use the next smaller band's relativity
+const MIN_RECORDS = 30   # mean records per year below this: use the nearest smaller band with enough
 
 function make_relativities( psrfile, mapfile, years :: Vector{Int} ) :: DataFrame
     psr = CSV.File( psrfile ) |> DataFrame
@@ -51,12 +57,18 @@ function make_relativities( psrfile, mapfile, years :: Vector{Int} ) :: DataFram
             nrec[b] = mean( value_of( la.bcode, y, b, :n ) for y in years )
         end
         for b in 1:4
-            fb = b > 1 && nrec[b] < MIN_RECORDS
+            # small sample: fall back to the nearest smaller band that has enough records
+            # (1 bedroom if none does)
+            src = b
+            while src > 1 && nrec[src] < MIN_RECORDS
+                src -= 1
+            end
+            fb = src != b
             push!( out, (
                 ccode = strip(string(la.ccode)), cname = strip(string(la.cname)),
                 bcode = strip(string(la.bcode)), bname = strip(string(la.bname)),
                 bedrooms = b, years = join( years, "+" ),
-                relativity = fb ? rel[b-1] : rel[b],
+                relativity = rel[src],
                 psr_records_per_year = nrec[b],
                 fallback_to_smaller_band = fb ))
         end

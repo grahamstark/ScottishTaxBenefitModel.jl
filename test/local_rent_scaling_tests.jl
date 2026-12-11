@@ -70,6 +70,9 @@ end
     settings.local_rent_relativities_file = write_relativities( (cc,b) -> 1.0 )
     init_local_rent_relativities( settings; reset=true )
     @test all( values( local_rent_factors( settings, scot, scot )) .≈ 1.0 )
+    # a different file in the settings is picked up without reset=true
+    settings.local_rent_relativities_file = write_relativities( (cc,b) -> 2.0 )
+    @test all( values( local_rent_factors( settings, scot, scot )) .≈ 2.0 )
 
     # missing council/band is an error, not a silent 1.0
     bad = tempname() * ".tab"
@@ -122,4 +125,6 @@ end
     FRSHouseholdGetter.set_local_weights_and_incomes!( settings; reset=false )
     @test [hh.gross_rent for hh in FRSHouseholdGetter.MODEL_HOUSEHOLDS.hhlds] ==
           [hh.gross_rent for hh in FRSHouseholdGetter.BACKUP_HOUSEHOLDS.hhlds]
+    # leave national weights and rents in place for the tests that follow in runtests.jl
+    FRSHouseholdGetter.restore()
 end

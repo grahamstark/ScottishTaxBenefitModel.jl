@@ -2,6 +2,7 @@
 # Local (council) runs for 2026/27, private renters, with local rent scaling.
 # Untested sketch based on scripts/scottish-local-runs-2024.jl. Needs the rent-scaling changes
 # (WeightingData / FRSHouseholdGetter / RunSettings) and the input files listed in INPUTS below.
+# Ported to the Incomes enum (Dec 2026); gross income now excludes housing support.
 #
 # Usage: julia --project scripts/local-runs-2026-27-private-renters.jl
 #
@@ -12,7 +13,7 @@ using .ModelHousehold
 using .Monitor: Progress
 using .Runner: do_one_run
 using .RunSettings
-using .STBIncomes
+using .Incomes
 using .STBParameters
 using .WeightingData
 using CSV, DataFrames, Observables, StatsBase
@@ -63,8 +64,14 @@ function prs_summary( settings, res, ccode )
         is_private_renter( hh.tenure ) || continue
         isassigned( res.full_results, 1, hno ) || continue
         hr = res.full_results[1, hno]
-        gross = sum( hr.income[i] for i in ALL_INCOMES if i != COUNCIL_TAX_BENEFIT )
-        on_hcs = (hr.income[UNIVERSAL_CREDIT] > 0) || (hr.income[HOUSING_BENEFIT] > 0)
+        # housing support actually paid: HB, DHP and the UC housing element (the UC award
+        # is capped at the award itself, since tapering reduces UC as a whole)
+        uc_housing = sum( min( bu.uc.housing_element, bu.income[universal_credit] ) for bu in hr.bus )
+        hsupport = hr.income[housing_benefit] + hr.income[discretionary_housing_payment] + uc_housing
+        # gross income excluding housing support, so rent-to-income ratios aren't
+        # pushed down for claimants
+        gross = sum( hr.income[i] for i in ALL_INCOMES if i != council_tax_reduction ) - hsupport
+        on_hcs = hsupport > 0
         push!( rows, (
             w = hh.weight, rent = hh.gross_rent, gross = gross, net = hr.bhc_net_income,
             on_hcs = on_hcs,
