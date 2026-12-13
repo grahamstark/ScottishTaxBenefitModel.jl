@@ -46,7 +46,7 @@ using StatsBase
     
         hres = init_household_result( hh )
         calculate_wealth_tax!( hres, hh, sys.wealth )
-        aggregate!( hh, hres )
+        aggregate!( hres, hh, settings )
         println( hres.bus[1].pers[hd.pid].wealth )
         @test hres.income[other_tax] ≈ max(0,w-sys.wealth.allowance) * sys.wealth.rates[1] * sys.wealth.weekly_rate
         println( "hres.bhc_net_income=$(hres.bhc_net_income)" )
@@ -56,7 +56,7 @@ using StatsBase
         hh.net_physical_wealth = w
         hres = init_household_result( hh )
         hres = do_one_calc( hh, sys, settings )
-        aggregate!( hh, hres )
+        aggregate!( hres, hh, settings )
         println( hres.bus[1].pers[hd.pid].wealth )
         @test hres.income[other_tax] ≈ max(0,w-sys.wealth.allowance) * sys.wealth.rates[1] * sys.wealth.weekly_rate
         println( "hres.bhc_net_income=$(hres.bhc_net_income)" )
@@ -106,7 +106,7 @@ end
         end
         hres = init_household_result( hh )
         calculate_other_taxes!( hres, hh, sys.othertaxes )
-        aggregate!( hh, hres )
+        aggregate!( hres, hh, settings )
         println( "hres.bhc_net_income=$(hres.bhc_net_income)" )
     end
 end

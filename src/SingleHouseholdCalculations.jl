@@ -257,7 +257,7 @@ function do_one_calc(
     if settings.do_dodgy_takeup_corrections
         correct_for_caseload_non_takeup!( hres, hh, intermed )
     end
-    aggregate!( hh, hres )
+    aggregate!( hres, hh, settings )
     if settings.do_legal_aid
         calc_legal_aid!( 
             hres, 

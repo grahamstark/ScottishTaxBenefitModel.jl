@@ -57,3 +57,5 @@ upper_multiple = 6   # P
 include_institutional_population = false   # P
 weighting_target_year = 2027   # P
 weighting_relative_to_ons_weights = false   # P
+# 2025 un-uprated BHC https://www.gov.uk/government/statistics/households-below-average-income-for-financial-years-ending-1995-to-2025/households-below-average-income-an-analysis-of-the-uk-income-distribution-fye-1995-to-fye-2025#the-overall-income-distribution
+poverty_line = 432.0 # 

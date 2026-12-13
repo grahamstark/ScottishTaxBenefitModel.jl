@@ -446,16 +446,17 @@ module Results
         ahc_net_income :: RT = zero(RT)        
         eq_ahc_net_income :: RT = zero(RT)
         
+        net_rent :: RT = zero(RT)
         gross_housing_costs :: RT = zero(RT)
         net_housing_costs :: RT = zero(RT)
         all_housing_benefits :: RT = zero(RT)
         gross_income :: RT = zero(RT)
 
-
         housing = HousingResult{RT}()
         indirect = IndirectTaxResult{RT}()
         # FIXME note this is at the household level, which makes local income taxes, etc. akward. OK for now.
         local_tax = LocalTaxes{RT}()
+        affordability =AffordMap{RT}()
         # 
         # FIXME make this `people` to match the ModelHousehold
         # and adapt the get_benefit_units function 
@@ -557,7 +558,10 @@ module Results
         return t
     end
 
-    function total_housing_benefits( hhr :: HoueholdResults )
+    """
+    Actual HB, DHP and the UC housing element
+    """
+    function total_housing_benefits( hhr :: HouseholdResult )::Real
        hb = total( hhr, Set([housing_benefit, discretionary_housing_payment]))
        for bu in hhr.bus
            hb += bu.uc.housing_element
@@ -639,10 +643,12 @@ module Results
     end
 
     """
-    NOTE: FIXME?? We're treating net local taxes as part of housing costs here. Does
-    HBAI do that??
+    FIXME reverse hh and hres here - mutated first!
     """
-    function aggregate!( hh :: Household{T}, hres :: HouseholdResult{T} ) where T
+    function aggregate!( 
+        hres :: HouseholdResult{T},
+        hh :: Household{T}, 
+        settings::Settings ) where T
         hres.income .= zero(T)
         for bu in hres.bus
             aggregate!( bu )
@@ -657,14 +663,22 @@ module Results
             hh.water_and_sewerage 
         hres.gross_income = total( hres, PRIVATE_INCOMES )
         hres.all_housing_benefits = total_housing_benefits( hres )
-        hres.net_housing_costs = max(0.0, hres.gross_housing_costs - hres.all_housing_benefits )
+        # Careful - this could blow up if there was e.g. a mortage benefit
+        # or we counted CT/CTB as a housing cost.
+        hres.net_rent = max( 0.0, hh.gross_rent - hres.all_housing_benefits )
+        # Note we're not counting either Council Tax or CT Rebates
+        # on either side here.
+        hres.net_housing_costs = max(
+            0.0, hres.gross_housing_costs - hres.all_housing_benefits )
         hres.ahc_net_income = hres.bhc_net_income - 
             hh.gross_rent -
             # hres.income[local_taxes] -
             hh.mortgage_interest -
             hh.other_housing_charges -
             hh.water_and_sewerage
-        # Rel to 2 person eq scale.
+        # For compatibility with e.g. UKMod, EQ Rate here are relative 
+        # to the 2 person level.
+        calc_affordability!( hres, hh, settings.poverty_line )        
         hres.eq_bhc_net_income = hres.bhc_net_income*TWO_ADS_EQ_SCALES.oecd_bhc/hh.equivalence_scales.oecd_bhc
         hres.eq_ahc_net_income = hres.ahc_net_income*TWO_ADS_EQ_SCALES.oecd_ahc/hh.equivalence_scales.oecd_ahc
     end

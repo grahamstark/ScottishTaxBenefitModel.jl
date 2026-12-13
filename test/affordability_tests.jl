@@ -1,20 +1,15 @@
 using Test
 using ScottishTaxBenefitModel
-using .ModelHousehold: Household, Person, People_Dict, default_bu_allocation
-
+using .ModelHousehold
 using .ExampleHouseholdGetter
 using .Definitions
 using .Incomes
-using .NationalInsuranceCalculations: 
-    calculate_national_insurance!,
-    calc_class1_secondary
-
-using .STBParameters: NationalInsuranceSys,weeklyise!
 using .FRSHouseholdGetter: get_household
 using .Results: IndividualResult, map_incomes
 using .ExampleHelpers
 using .RunSettings: Settings
 using .Affordability
+using .STBAffordability
 
 
 @testset "Affordability Tests" begin

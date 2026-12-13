@@ -32,22 +32,4 @@ function calc_affordability_of(;
     return a
 end
 
-#=
-   function Calculate_Affordabilities( incs : Income_Measure_Array; poverty_line : Amount; cost : Amount ) return Affordability_Measure_Array is
-   measures : Affordability_Measure_Array := ( others=> 999999.99 );   
-   begin
-      if( incs( gross ) /= 0.0 ) then
-         measures( cost_gross_ratio ) :=  100.0 * cost / incs( gross );
-      end if;
-      measures( residual_income_level ) := incs( net ) - poverty_line - cost;
-      if( incs( disposable ) /= 0.0 ) then
-         measures( cost_disposable_ratio ) := 100.0 * cost / incs( disposable );
-      end if;
-      log( income_calcs, "incs( Gross ) " & format_with_commas(incs( gross )) & " incs( net ) " & format_with_commas(incs( net )) & 
-         "poverty line " & format_with_commas( poverty_line ) & " disposable " & format_with_commas(measures( cost_disposable_ratio )));
-      return measures;
-   end Calculate_Affordabilities;
-
-=#
-
 end # module
