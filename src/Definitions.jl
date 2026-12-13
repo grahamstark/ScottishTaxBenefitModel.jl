@@ -3,7 +3,8 @@ module Definitions
 # This module contains enumerated types and constants that are used throughout the model.
 #
 using ScottishTaxBenefitModel
-using ScottishTaxBenefitModel.Utils
+using .Utils
+using .EnumeratedArrays
 
 import Base.sum
 using ArgCheck
@@ -13,6 +14,7 @@ using JSON3
 using Parameters
 using LazyArtifacts
 using Preferences 
+
 
 # FIXME no longer needed?
 export 
@@ -2355,6 +2357,13 @@ function get_age_band( age :: Int )::Age_Range
         age_85_plus
     end
 end
+
+# affordability
+
+@enum AffordItem gross_rent net_rent gross_housing_costs net_housing_cost heating # etc.
+export AffordItem, gross_rent, net_rent, gross_housing_costs, net_housing_cost, heating # etc.
+cost AffordArray{T} = EnumeratedArray{AffordItem,T} where T <: Real
+export AffordArray
 
 # enums for Legal Aid
 @enum SystemType sys_civil sys_aa

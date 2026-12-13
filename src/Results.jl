@@ -30,6 +30,8 @@ module Results
         make_crosstab
     using .EquivalenceScales
 
+    using .Affordability
+
     export
         BenefitCapResults,
         BenefitUnitResult,

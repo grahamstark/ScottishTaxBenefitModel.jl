@@ -16,6 +16,8 @@ Random.seed!( 1 )
 include( "EnumeratedArrays.jl" )
 export EnumeratedArrays
 
+
+
 # Where data comes from: Datasets.toml, artifacts, installed restricted data, local dirs.
 include( "DataStore.jl" )
 export DataStore
@@ -103,6 +105,9 @@ export Intermediate
 include( "Results.jl")
 export Results
 
+include( "STBAffordability.jl")
+export STBAffordability
+
 include( "CrudeTakeup.jl")
 export CrudeTakeup
 
@@ -189,9 +194,6 @@ export TheEqualiser
 
 include( "Expenditure.jl")
 export Expenditure
-
-include( "Affordability.jl")
-export Affordability
 
 include( "HealthRegressions.jl")
 export HealthRegressions
