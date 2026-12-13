@@ -154,6 +154,8 @@ module RunSettings
         means_tested_routing :: MT_Routing = eval( Symbol(setting_default( "means_tested_routing", "uc_full" )))
         disability_routing :: MT_Routing = eval( Symbol(setting_default( "disability_routing", "modelled_phase_in" )))
         poverty_line :: Real = setting_default( "poverty_line", 0.0 )
+        # AHC line, 2-adult equivalent; used for the residual-income affordability measure
+        poverty_line_ahc :: Real = setting_default( "poverty_line_ahc", 0.0 )
         poverty_line_source :: PovertyLineSource = eval( Symbol(setting_default( "poverty_line_source", "pl_first_sys")))
         ineq_income_measure  :: IneqIncomeMeasure = eval( Symbol(setting_default( "ineq_income_measure", "eq_bhc_net_income" )))
         growth :: Real = 0.02 # for time to exit poverty

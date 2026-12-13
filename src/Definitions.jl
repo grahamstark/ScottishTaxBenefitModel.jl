@@ -2360,10 +2360,11 @@ end
 
 # affordability
 
-@enum AffordItem gross_rent net_rent gross_housing_costs net_housing_cost heating # etc.
-export AffordItem, gross_rent, net_rent, gross_housing_costs, net_housing_cost, heating # etc.
-const AffordArray{T} = EnumeratedArray{AffordItem,T} where T <: Real
-export AffordArray
+# aff_ prefix so these don't read like the hh/hres fields of the same names.
+# Add aff_heating (etc.) once fuel costs are modelled - and a row for it in
+# Results.calc_affordability! .
+@enum AffordItem aff_gross_rent aff_net_rent aff_gross_housing_costs aff_net_housing_costs
+export AffordItem, aff_gross_rent, aff_net_rent, aff_gross_housing_costs, aff_net_housing_costs
 
 # enums for Legal Aid
 @enum SystemType sys_civil sys_aa

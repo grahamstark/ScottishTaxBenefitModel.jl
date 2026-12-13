@@ -6,8 +6,10 @@ using CSV
 using Format
 using PrettyTables
 
+
 using StatsBase
 using ScottishTaxBenefitModel
+using .Affordability:AffordabilityMeasures
 using .Definitions
 using .Utils
 using .Results: 
@@ -115,8 +117,15 @@ function make_household_results_frame( RT :: DataType, n :: Int ) :: DataFrame
         other_benefits = zeros(RT,n),
         scottish_income_tax = zeros(RT,n),
         indirect_taxes = zeros(RT,n),
-        num_children = zeros(RT,n)
-    )
+
+        # 
+        aff_gross_rent_cost_income_ratio = fill(RT(NaN),n),
+        aff_net_rent_cost_income_ratio = fill(RT(NaN),n),
+        aff_gross_housing_costs_cost_income_ratio = fill(RT(NaN),n),
+        aff_net_housing_costs_cost_income_ratio = fill(RT(NaN),n),        
+        aff_gross_housing_costs_residual_income_level = fill(RT(NaN),n),
+        
+        num_children = zeros(RT,n))
 end
 
 function hdiff( df1 :: DataFrame, df2 :: DataFrame )
@@ -344,6 +353,15 @@ function fill_hh_frame_row!( hr :: DataFrameRow, hh :: Household, hres :: Househ
     hr.eq_bhc_net_income = hres.eq_bhc_net_income
     hr.eq_ahc_net_income = hres.eq_ahc_net_income
     hr.indirect_taxes = total( hres.indirect )
+
+    for (ak,av) in hres.affordability 
+        for mk in instances(AffordabilityMeasures)
+            key = Symbol( string(ak)*"_"*string(mk))
+            v = av[mk]
+            hr[key] = v
+        end
+    end
+
     hr.num_children = num_children( hh )
 end
 

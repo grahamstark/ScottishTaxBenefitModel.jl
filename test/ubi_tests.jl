@@ -118,7 +118,7 @@ end
                 sys.hours_limits,
                 sys.minwage
             )
-            aggregate!( hh, hres )
+            aggregate!( hres, hh, settings )
             numkids = ModelHousehold.count( hh, le_age, sys.ubi.adult_age-1 )
             numpens = ModelHousehold.count( hh, ge_age, sys.ubi.retirement_age)
             numpeeps = length( hh.people )[1]
@@ -155,7 +155,7 @@ end
                 sys.hours_limits,
                 sys.minwage
             )
-            aggregate!( hh, hres )
+            aggregate!( hres, hh, settings )
             # TODO test the f**k out of this
             bi = hres.income[basic_income]
             println( "hh $(hht)  thresh=$thresh bi=$bi")

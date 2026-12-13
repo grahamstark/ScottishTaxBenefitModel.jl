@@ -29,7 +29,7 @@ module Results
         to_md_table,
         make_crosstab
     using .EquivalenceScales
-
+    
     using .Affordability
 
     export
@@ -438,6 +438,10 @@ module Results
         rooms_rent_reduction :: RT = zero(RT) # 
      end
 
+    # -- affordability --
+    const AffordMap{T} = Dict{AffordItem,AffordabilityArray{T}} where T <: Real
+    export AffordMap
+
     @with_kw mutable struct HouseholdResult{RT<:Real}
         income = Incomes.make_a( RT )
          
@@ -456,7 +460,7 @@ module Results
         indirect = IndirectTaxResult{RT}()
         # FIXME note this is at the household level, which makes local income taxes, etc. akward. OK for now.
         local_tax = LocalTaxes{RT}()
-        affordability =AffordMap{RT}()
+        affordability = AffordMap{RT}()
         # 
         # FIXME make this `people` to match the ModelHousehold
         # and adapt the get_benefit_units function 
@@ -473,6 +477,39 @@ module Results
             return isum(hres.income, BENEFITS )
         elseif target == total_taxes
             return isum(hres.income, INCOME_TAXES)
+        end
+    end
+
+    """
+    Affordability of each housing cost, with the income that goes with it written down
+    once, here. Rules:
+
+    * gross costs go with BHC net income *including* HB, DHP and the UC housing element;
+    * net costs (after those benefits) go with BHC net income *excluding* them, so the
+      help isn't counted twice;
+    * the residual measure only makes sense for the full housing bill: BHC income minus
+      gross housing costs is AHC income, compared with the AHC poverty line, scaled from
+      the couple level (see `TWO_ADS_EQ_SCALES`) to this household.
+
+    `poverty_line_ahc` is the (2-adult equivalent) AHC line, e.g. `settings.poverty_line_ahc`.
+    Measures not asked for, or undefined, are `NaN` - see `calc_affordability_of`.
+    """
+    function calc_affordability!( 
+        hres :: HouseholdResult{T}, 
+        hh :: Household,
+        poverty_line_ahc :: Real ) where T
+        pl = poverty_line_ahc * hh.equivalence_scales.oecd_ahc / TWO_ADS_EQ_SCALES.oecd_ahc
+        inc = hres.bhc_net_income
+        inc_ex_hb = inc - hres.all_housing_benefits
+        ratio = (cost_income_ratio,)
+        both = (cost_income_ratio, residual_income_level)
+        for (item, cost, income, measures) in (
+            (aff_gross_rent,          hh.gross_rent,            inc,       ratio),
+            (aff_net_rent,            hres.net_rent,            inc_ex_hb, ratio),
+            (aff_gross_housing_costs, hres.gross_housing_costs, inc,       both),
+            (aff_net_housing_costs,   hres.net_housing_costs,   inc_ex_hb, ratio))
+            hres.affordability[item] = calc_affordability_of(;
+                cost, income, poverty_line=pl, measures, T )
         end
     end
 
@@ -559,12 +596,15 @@ module Results
     end
 
     """
-    Actual HB, DHP and the UC housing element
+    Help with housing costs actually received: HB, DHP and the part of each UC award
+    that's for housing. The UC housing element is part of maximum UC, so if the award
+    has been tapered (or capped) below it, only the award counts - i.e. housing is
+    treated as the last part of UC to be withdrawn.
     """
     function total_housing_benefits( hhr :: HouseholdResult )::Real
        hb = total( hhr, Set([housing_benefit, discretionary_housing_payment]))
        for bu in hhr.bus
-           hb += bu.uc.housing_element
+           hb += min( bu.uc.housing_element, max( 0, bu.income[universal_credit] ))
        end
        return hb
     end
@@ -661,24 +701,25 @@ module Results
             hh.mortgage_interest + 
             hh.other_housing_charges + 
             hh.water_and_sewerage 
-        hres.gross_income = total( hres, PRIVATE_INCOMES )
+        # note this includes all benefits
+        hres.gross_income = total( hres, ALL_INCOMES )
         hres.all_housing_benefits = total_housing_benefits( hres )
         # Careful - this could blow up if there was e.g. a mortage benefit
         # or we counted CT/CTB as a housing cost.
-        hres.net_rent = max( 0.0, hh.gross_rent - hres.all_housing_benefits )
+        hres.net_rent = max( zero(T), hh.gross_rent - hres.all_housing_benefits )
         # Note we're not counting either Council Tax or CT Rebates
         # on either side here.
         hres.net_housing_costs = max(
-            0.0, hres.gross_housing_costs - hres.all_housing_benefits )
+            zero(T), hres.gross_housing_costs - hres.all_housing_benefits )
         hres.ahc_net_income = hres.bhc_net_income - 
             hh.gross_rent -
             # hres.income[local_taxes] -
             hh.mortgage_interest -
             hh.other_housing_charges -
             hh.water_and_sewerage
+        calc_affordability!( hres, hh, settings.poverty_line_ahc )
         # For compatibility with e.g. UKMod, EQ Rate here are relative 
         # to the 2 person level.
-        calc_affordability!( hres, hh, settings.poverty_line )        
         hres.eq_bhc_net_income = hres.bhc_net_income*TWO_ADS_EQ_SCALES.oecd_bhc/hh.equivalence_scales.oecd_bhc
         hres.eq_ahc_net_income = hres.ahc_net_income*TWO_ADS_EQ_SCALES.oecd_ahc/hh.equivalence_scales.oecd_ahc
     end

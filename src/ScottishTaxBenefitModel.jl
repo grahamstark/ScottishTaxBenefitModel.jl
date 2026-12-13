@@ -106,9 +106,6 @@ export Intermediate
 include( "Results.jl")
 export Results
 
-include( "STBAffordability.jl")
-export STBAffordability
-
 include( "CrudeTakeup.jl")
 export CrudeTakeup
 

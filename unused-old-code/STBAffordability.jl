@@ -13,9 +13,6 @@ export AffordItem, gross_rent, net_rent, gross_housing_costs, net_housing_cost, 
 const AffordArray{T} = EnumeratedArray{AffordItem,T} where T <: Real
 export AffordArray
 
-const AffordMap{T} = Dict{AffordItem,AffordArray{T}} where T <: Real
-export AffordMap
-
 function calc_affordability!( 
     hres :: HouseholdResult, 
     hh :: Household,
