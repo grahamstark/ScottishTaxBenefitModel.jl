@@ -63,6 +63,9 @@ const DUMP_FILE_DESCRIPTION =
 * incomes-histogram-yy.csv - histogram of income for system yy, plus means, median, max, min
 * metrs-histogram-yy.csv - likewise for Marginal Effective Tax Rates
 * deciles-xx - deciles for system xx
+* affordability-ratios-summary-xx.csv - housing costs as % of income: % with a cost, % with no income, medians, % over 30/50/100%, by tenure;
+* affordability-residuals-summary-xx.csv - income left after housing costs relative to the AHC poverty line: medians, % below it;
+* affordability-bands-(measure)-xx.csv - histogram-like tables: % of households in each band, by tenure;
 * sfc-behavioural_adjustments-xxx-vs-1.csv 
 
 ## Other Tables
@@ -1403,6 +1406,155 @@ function mrs_matrix_to_df( pmat :: Matrix )::DataFrame
     return d
 end
 
+# ---------------------------------------------------------------------------
+# Affordability summaries.
+#
+# Ratios (cost as a % of income) have huge outliers where income is a few
+# pence, so they're summarised as shares of households in bands and over
+# thresholds, plus medians, never means. NaN in the hh frame means
+# "undefined" (zero or negative income) and is counted separately.
+# ---------------------------------------------------------------------------
+
+const AFFORD_RATIO_COLS = [
+    :aff_gross_rent_cost_income_ratio,
+    :aff_net_rent_cost_income_ratio,
+    :aff_gross_housing_costs_cost_income_ratio,
+    :aff_net_housing_costs_cost_income_ratio ]
+
+const AFFORD_RESIDUAL_COLS = [
+    :aff_gross_housing_costs_residual_income_level ]
+
+# % of income; bands are [lower,upper)
+const AFFORD_RATIO_BREAKS = [0.0, 10, 20, 30, 40, 50, 75, 100, Inf]
+const AFFORD_RATIO_LABELS = [
+    "Under 10%", "10-20%", "20-30%", "30-40%", "40-50%", "50-75%", "75-100%", "100% or more" ]
+# "commonly used" thresholds: 30% (the usual housing affordability rule) and 50%
+const AFFORD_RATIO_THRESHOLDS = [30.0, 50.0, 100.0]
+
+# £pw residual income after the cost, relative to the (AHC) poverty line; -ive = below it
+const AFFORD_RESIDUAL_BREAKS = [-Inf, -200, -100, -50, 0, 50, 100, 200, 500, Inf]
+const AFFORD_RESIDUAL_LABELS = [
+    "Below -£200", "-£200 to -£100", "-£100 to -£50", "-£50 to £0",
+    "£0 to £50", "£50 to £100", "£100 to £200", "£200 to £500", "£500 or more" ]
+
+export AFFORD_RATIO_COLS, AFFORD_RESIDUAL_COLS, affordability_bands, affordability_summary
+
+"Which band `v` falls in, `nothing` if NaN/missing"
+function _afford_band( v, breaks )
+    (ismissing(v) || isnan(v)) && return nothing
+    return searchsortedlast( breaks, v ) |> i->clamp( i, 1, length(breaks)-1 )
+end
+
+"group values as column/row names: 'All' first, then each value of `by` in order"
+function _afford_groups( hh :: AbstractDataFrame, by )
+    groups = Pair{String,BitVector}[ "All" => trues( nrow( hh )) ]
+    if ! isnothing( by )
+        for g in sort( unique( hh[!,by] ))
+            push!( groups, string(g) => hh[!,by] .== g )
+        end
+    end
+    return groups
+end
+
+"""
+Histogram-like table for one affordability column: one row per band, one
+column per group ("All", then e.g. each tenure), values are % of the
+(weighted) households in that group.
+
+For ratio columns there are two extra rows before the bands:
+"No cost" (ratio of zero - e.g. owners with no rent - or below), and
+"No income (undefined)" (NaN: zero or negative income). The rows add up to 100.
+For residual columns, NaN is also shown as "Undefined".
+"""
+function affordability_bands(
+    hh :: AbstractDataFrame,
+    col :: Symbol;
+    by = :tenure,
+    weight = :weight ) :: DataFrame
+    is_ratio = col in AFFORD_RATIO_COLS
+    breaks, labels = is_ratio ?
+        (AFFORD_RATIO_BREAKS, AFFORD_RATIO_LABELS) :
+        (AFFORD_RESIDUAL_BREAKS, AFFORD_RESIDUAL_LABELS)
+    rowlabels = is_ratio ?
+        vcat( ["No cost", "No income (undefined)"], labels ) :
+        vcat( ["Undefined"], labels )
+    out = DataFrame( band = rowlabels )
+    for (gname, rows) in _afford_groups( hh, by )
+        v = hh[rows, col]
+        w = hh[rows, weight]
+        tot = sum( w )
+        shares = zeros( length( rowlabels ))
+        for (x,wt) in zip( v, w )
+            b = _afford_band( x, breaks )
+            r = if isnothing( b )
+                is_ratio ? 2 : 1
+            elseif is_ratio && x <= 0
+                1
+            else
+                b + (is_ratio ? 2 : 1)
+            end
+            shares[r] += wt
+        end
+        out[!,gname] = tot > 0 ? 100 .* shares ./ tot : shares
+    end
+    metadata!( out, "caption", "$(col): % of households in each band, by $(by)." )
+    return out
+end
+
+"""
+One row per affordability column and group, with the headline numbers:
+
+* `households`: weighted count in the group;
+* for ratios: `pct_with_cost` (ratio > 0), `pct_no_income` (undefined),
+  `median` (of households with a cost and a positive income), and
+  `pct_over_30/50/100` (% of *all* households in the group above that % of income);
+* for the residual: `median` (£pw), `pct_below_zero` (% left below the poverty line
+  after paying the cost), `pct_below_minus_100`.
+
+Not means: the ratios have enormous outliers where income is a few pence.
+"""
+function affordability_summary(
+    hh :: AbstractDataFrame;
+    by = :tenure,
+    weight = :weight ) :: NamedTuple
+    ratios = DataFrame(
+        measure = Symbol[], group = String[], households = Float64[],
+        pct_with_cost = Float64[], pct_no_income = Float64[], median = Float64[],
+        pct_over_30 = Float64[], pct_over_50 = Float64[], pct_over_100 = Float64[] )
+    residuals = DataFrame(
+        measure = Symbol[], group = String[], households = Float64[],
+        median = Float64[], pct_below_zero = Float64[], pct_below_minus_100 = Float64[] )
+    pct( mask, w, tot ) = tot > 0 ? 100*sum( w[mask] )/tot : 0.0
+    wmedian( v, w ) = isempty( v ) ? NaN : median( v, Weights( w ))
+    for (gname, rows) in _afford_groups( hh, by )
+        w = hh[rows, weight]
+        tot = sum( w )
+        for col in AFFORD_RATIO_COLS
+            col in propertynames( hh ) || continue
+            v = hh[rows, col]
+            defined = .! isnan.( v )
+            withcost = defined .& (v .> 0)
+            push!( ratios, ( col, gname, tot,
+                pct( withcost, w, tot ),
+                pct( .! defined, w, tot ),
+                wmedian( v[withcost], w[withcost] ),
+                [pct( defined .& (v .> t), w, tot ) for t in AFFORD_RATIO_THRESHOLDS]... ))
+        end
+        for col in AFFORD_RESIDUAL_COLS
+            col in propertynames( hh ) || continue
+            v = hh[rows, col]
+            defined = .! isnan.( v )
+            push!( residuals, ( col, gname, tot,
+                wmedian( v[defined], w[defined] ),
+                pct( defined .& (v .< 0), w, tot ),
+                pct( defined .& (v .< -100), w, tot )))
+        end
+    end
+    bands = Dict( col => affordability_bands( hh, col; by, weight )
+        for col in vcat( AFFORD_RATIO_COLS, AFFORD_RESIDUAL_COLS ) if col in propertynames( hh ))
+    return (; ratios, residuals, bands )
+end
+
 """
 Make the main summary tables from a set of results dataframes.
 """
@@ -1427,6 +1579,7 @@ function summarise_frames!(
     headline_figures = []
     quantiles_df = []
     deciles_df = []
+    affordability = []
     income_measure = income_measure_as_sym( settings.ineq_income_measure )
     # hhs with +ive incomes in every run - needed for some
     # inequality and poverty measures with logs in them
@@ -1462,6 +1615,7 @@ function summarise_frames!(
             frames.hh[sysno], 
             income_measure=income_measure ))
         push!( taxable_income_hists, make_taxable_income_hists(frames.income[sysno] ))
+        push!( affordability, affordability_summary( frames.hh[sysno] ))
 
         push!(income_summary, 
             summarise_inc_frame(frames.income[sysno]))
@@ -1625,6 +1779,7 @@ function summarise_frames!(
         taxable_income_hists,
         povtrans_matrix,
         povtrans_matrix_df,
+        affordability,
         legalaid = frames.legalaid ) # FIXME remove LegalAid hard-wired here
 end
 
@@ -1706,6 +1861,14 @@ function dump_summaries( outdir :: AbstractString, settings :: Settings, summary
         end
         
         CSV.write( joinpath( outdir, "deciles-$(fno).csv"), summary.deciles_df[fno])
+        if haskey( summary, :affordability )
+            aff = summary.affordability[fno]
+            CSV.write( joinpath( outdir, "affordability-ratios-summary-$(fno).csv"), aff.ratios )
+            CSV.write( joinpath( outdir, "affordability-residuals-summary-$(fno).csv"), aff.residuals )
+            for (col, bands) in aff.bands
+                CSV.write( joinpath( outdir, "affordability-bands-$(col)-$(fno).csv"), bands )
+            end
+        end
         write_hist(joinpath( outdir, "incomes-histogram-$(fno).csv"), summary.income_hists[fno] )
         for measure in TAXABLE_INCOME_MEASURES
             write_hist(joinpath( outdir, "taxable-incomes-histogram-$(measure)-$(fno).csv"),summary.taxable_income_hists[fno][measure] )
