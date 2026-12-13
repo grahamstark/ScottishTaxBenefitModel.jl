@@ -360,8 +360,11 @@ function fill_hh_frame_row!( hr :: DataFrameRow, hh :: Household, hres :: Househ
     for (ak,av) in hres.affordability 
         for mk in instances(AffordabilityMeasures)
             key = Symbol( string(ak)*"_"*string(mk))
-            v = av[mk]
-            hr[key] = v
+            # only the (item,measure) pairs that have a column, e.g. the
+            # residual measure is only calculated for gross housing costs
+            if hasproperty( hr, key )
+                hr[key] = av[mk]
+            end
         end
     end
 
