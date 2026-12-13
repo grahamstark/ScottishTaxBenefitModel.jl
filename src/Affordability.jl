@@ -2,7 +2,6 @@ module Affordability
 
 using ScottishTaxBenefitModel
 using .EnumeratedArrays
-using .Results
 
 @enum AffordabilityMeasures residual_income_level cost_disposable_ratio cost_gross_ratio
 export AffordabilityMeasures, residual_income_level, cost_disposable_ratio, cost_gross_ratio
@@ -16,9 +15,9 @@ export calc_affordability_of
 
 const AffordabilityArray{T} = EnumeratedArray{AffordabilityMeasures,T} where T<:Real
 
-function calc_affordability_of(; 
-    cost::T, 
-    gross_income :: T, 
+function calc_affordability_of(;
+    cost::T,
+    gross_income :: T,
     net_income :: T,
     disposable_income :: T, # e.g. after housing costs
     poverty_line :: T )::Affordability_Array{T} where T <: Real

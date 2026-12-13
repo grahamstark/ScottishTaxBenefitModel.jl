@@ -7,7 +7,7 @@ using .ModelHousehold
 using .EnumeratedArrays
 using .Definitions
 
-function calc_affordability!( res :: ModelHousehold, hh :: ModelHousehold)
+function calc_affordability!( res :: HouseholdResult, hh :: Household)
 
 end
 

@@ -2362,7 +2362,7 @@ end
 
 @enum AffordItem gross_rent net_rent gross_housing_costs net_housing_cost heating # etc.
 export AffordItem, gross_rent, net_rent, gross_housing_costs, net_housing_cost, heating # etc.
-cost AffordArray{T} = EnumeratedArray{AffordItem,T} where T <: Real
+const AffordArray{T} = EnumeratedArray{AffordItem,T} where T <: Real
 export AffordArray
 
 # enums for Legal Aid

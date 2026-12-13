@@ -16,8 +16,6 @@ Random.seed!( 1 )
 include( "EnumeratedArrays.jl" )
 export EnumeratedArrays
 
-
-
 # Where data comes from: Datasets.toml, artifacts, installed restricted data, local dirs.
 include( "DataStore.jl" )
 export DataStore
@@ -29,6 +27,9 @@ export Utils
 # the tax and benefit calculations (replaces STBIncomes and Definitions.Incomes_Type).
 include( "Incomes.jl" ) # after Utils: uses pretty, md_format
 export Incomes
+
+include( "Affordability.jl")
+export Affordability
 
 include( "Randoms.jl")
 export Randoms

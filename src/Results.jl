@@ -446,7 +446,12 @@ module Results
         ahc_net_income :: RT = zero(RT)        
         eq_ahc_net_income :: RT = zero(RT)
         
+        gross_housing_costs :: RT = zero(RT)
         net_housing_costs :: RT = zero(RT)
+        all_housing_benefits :: RT = zero(RT)
+        gross_income :: RT = zero(RT)
+
+
         housing = HousingResult{RT}()
         indirect = IndirectTaxResult{RT}()
         # FIXME note this is at the household level, which makes local income taxes, etc. akward. OK for now.
@@ -552,6 +557,14 @@ module Results
         return t
     end
 
+    function total_housing_benefits( hhr :: HoueholdResults )
+       hb = total( hhr, Set([housing_benefit, discretionary_housing_payment]))
+       for bu in hhr.bus
+           hb += bu.uc.housing_element
+       end
+       return hb
+    end
+
     function add_to!( wealth :: WealthTaxResult, wealth2 :: WealthTaxResult )
         wealth.weekly_equiv += wealth2.weekly_equiv
         wealth.total_payable += wealth2.total_payable
@@ -635,38 +648,16 @@ module Results
             aggregate!( bu )
             hres.income .+= bu.income
         end
-        #
-        # FIXME it's possible we need BU net incomes as well
-        #
         hres.bhc_net_income = calc_net_income( hres.income ) 
         hres.bhc_net_income -= total( hres.indirect )
-        # - 
-        #     hres.bus[1].uc.housing_element 
-        #    hres.income[housing_benefit] - 
-        #    hres.income[council_tax_reduction]
-
-        #
-        # count pension relief at source as net income (but not as negative income tax)
-        #
-        #=
-        for bu in hres.bus
-            for (pid,pers) in bu.pers
-                hres.bhc_net_income += pers.it.pension_relief_at_source
-            end
-        end
-        =#
-        # FIXME this doesn't work with Universal Credit
-        hres.net_housing_costs = 
+        hres.gross_housing_costs =
             hh.gross_rent + 
             hh.mortgage_interest + 
             hh.other_housing_charges + 
             hh.water_and_sewerage 
-            # hres.income[local_taxes] +
-            # hres.income[housing_benefit] - 
-            # hres.income[discretionary_housing_payment] -
-            # hres.income[council_tax_reduction] - 0
-            # hres.bus[1].uc.housing_element
-            
+        hres.gross_income = total( hres, PRIVATE_INCOMES )
+        hres.all_housing_benefits = total_housing_benefits( hres )
+        hres.net_housing_costs = max(0.0, hres.gross_housing_costs - hres.all_housing_benefits )
         hres.ahc_net_income = hres.bhc_net_income - 
             hh.gross_rent -
             # hres.income[local_taxes] -
