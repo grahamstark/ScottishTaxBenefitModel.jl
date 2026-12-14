@@ -1589,22 +1589,9 @@ function summarise_frames!(
     # see the transcript in PovertyAndInequalityMeasures for why this works
     all_positives = positive_in_all( [f[!,income_measure] for f in frames.hh]... )
 
-    poverty_line = if settings.poverty_line_source == pl_from_official
-        if settings.ineq_income_measure == eq_bhc_net_income
-            settings.poverty_line_bhc
-        else 
-            settings.poverty_line_ahc
-        end
-    elseif settings.poverty_line_source == pl_pre_computed
-        if settings.ineq_income_measure == eq_bhc_net_income
-            settings.modelled_poverty_line_bhc
-        else 
-            settings.modelled_poverty_line_ahc
-        end
-    elseif settings.poverty_line_source == pl_first_sys
-        make_poverty_line( frames.hh[1], settings )
-    else
-        -1.0 # make sure we crash if not set
+    poverty_line = get_default_poverty_line( settings )
+    if isnothing( poverty_line )
+        poverty_line = make_poverty_line( frames.hh[1], settings )
     end
 
     median_income_1 = median( frames.indiv[1][!,income_measure], Weights(frames.indiv[1].weight))

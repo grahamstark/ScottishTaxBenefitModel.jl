@@ -717,7 +717,13 @@ module Results
             hh.mortgage_interest -
             hh.other_housing_charges -
             hh.water_and_sewerage
-        calc_affordability!( hres, hh, settings.poverty_line_ahc )
+        # if we want to use the poverty line computed during the run, 
+        # affordability needs to be computed seperately
+        poverty_line = get_default_poverty_line( settings; override_line=eq_ahc_net_income )
+        if ! isnothing( poverty_line ) 
+            calc_affordability!( hres, hh, poverty_line )
+        end
+        
         # For compatibility with e.g. UKMod, EQ Rate here are relative 
         # to the 2 person level.
         hres.eq_bhc_net_income = hres.bhc_net_income*TWO_ADS_EQ_SCALES.oecd_bhc/hh.equivalence_scales.oecd_bhc

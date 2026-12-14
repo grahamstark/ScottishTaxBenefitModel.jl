@@ -58,7 +58,7 @@ module RunSettings
         use_runtime_computed_weights, 
         dont_use_weights, 
         WEIGHTING_STRATEGY_STRS,
-        
+        get_default_poverty_line,
         get_all_uk_settings_2023,
         get_data_artifact
 
@@ -112,7 +112,31 @@ module RunSettings
         use_runtime_computed_weights => "Compute weights ar runtime",
         dont_use_weights => "Don't use weights; count all households as 1"])
 
-
+    """
+    return one of the 4 built-in poverty lines, or nothing if we want to compute our own.
+    """
+    function get_default_poverty_line( settings :: Settings; override_line :: Union{IneqIncomeMeasure,Nothing}=nothing  )::Union{Real,Nothing}
+        line = if isnothing(override_line)
+            settings.ineq_income_measure
+        else 
+            override_line
+        end
+        return if settings.poverty_line_source == pl_from_official
+            if line == eq_bhc_net_income
+                settings.poverty_line_bhc
+            else 
+                settings.poverty_line_ahc
+            end
+        elseif settings.poverty_line_source == pl_pre_computed
+            if line == eq_bhc_net_income
+                settings.modelled_poverty_line_bhc
+            else 
+                settings.modelled_poverty_line_ahc
+            end
+        else 
+            nothing
+        end
+    end
 
     # @enum DatasetType actual_data synthetic_data # FIXME this duplicates `DataSource` in `.Definitions``
     
