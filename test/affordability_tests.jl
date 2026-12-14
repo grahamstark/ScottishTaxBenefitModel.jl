@@ -7,7 +7,8 @@ using .Incomes
 using .FRSHouseholdGetter: get_household
 using .Results: IndividualResult, map_incomes, TWO_ADS_EQ_SCALES
 using .ExampleHelpers
-using .RunSettings: Settings
+using .RunSettings: Settings, get_default_poverty_line, eq_ahc_net_income,
+    pl_pre_computed, pl_from_official, pl_first_sys
 using .STBParameters: get_default_system_for_fin_year
 using .SingleHouseholdCalculations: do_one_calc
 using .Affordability
@@ -32,7 +33,13 @@ using .Affordability
     @testset "a renting household" begin
         settings = Settings()
         sys = get_default_system_for_fin_year( 2025; scotland=true )
-        for ex in [single_hh, single_parent_hh, cpl_w_2_children_hh]
+        # a line worked out during the run (pl_first_sys etc.) isn't known
+        # when the household is calculated, so affordability is skipped
+        settings.poverty_line_source = pl_first_sys
+        hh = deepcopy( get_example( single_hh ))
+        @test isempty( do_one_calc( hh, sys, settings ).affordability )
+        for source in [pl_pre_computed, pl_from_official], ex in [single_hh, single_parent_hh, cpl_w_2_children_hh]
+            settings.poverty_line_source = source
             hh = deepcopy( get_example( ex ))
             hh.tenure = Private_Rented_Unfurnished
             hh.gross_rent = 150.0
@@ -49,7 +56,7 @@ using .Affordability
                 @test aff[aff_net_rent].cost_income_ratio ≈ 100*hres.net_rent/(inc-hb)
             end
             # residual on the full bill is AHC income less the household's AHC line
-            pl = settings.poverty_line_ahc *
+            pl = get_default_poverty_line( settings; override_line=eq_ahc_net_income ) *
                 hh.equivalence_scales.oecd_ahc / TWO_ADS_EQ_SCALES.oecd_ahc
             @test aff[aff_gross_housing_costs].residual_income_level ≈ hres.ahc_net_income - pl
             @test isnan( aff[aff_gross_rent].residual_income_level )

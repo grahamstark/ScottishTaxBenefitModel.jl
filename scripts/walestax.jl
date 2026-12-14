@@ -365,7 +365,7 @@ end
 function get_base_cost( base_sys :: TaxBenefitSystem ) :: Real
     settings = get_sett()
     frames = do_one_run( settings, [base_sys], obs )        
-    settings.poverty_line = make_poverty_line( frames.hh[1], settings )
+    settings.poverty_line_source = pl_first_sys # line: 60% median of 1st system in these frames
     pc_frames = summarise_frames!(frames, settings)
     base_cost = pc_frames.income_summary[1][1,:net_cost]
     return base_cost
@@ -522,8 +522,7 @@ function calculate_local( ; incremented :: Bool = false )
         for i in 1:num_systems
             println( "RES $i $(pc_frames[code].hh[i][1,:bhc_net_income])")
         end
-        settings.poverty_line = make_poverty_line( pc_frames[code].hh[1], 
-            settings )
+        settings.poverty_line_source = pl_first_sys # line: 60% median of 1st system in these frames
         pc_results[code] = summarise_frames!( pc_frames[code], settings )    
         println( "appending $code data to global")
     end # each council
@@ -658,7 +657,7 @@ function do_all( pc_frames :: Dict; do_gain_lose=false )
         # pc_frames[code] = nothing
     end
     
-    settings.poverty_line = make_poverty_line( total_frames.hh[1], settings )
+    settings.poverty_line_source = pl_first_sys # line: 60% median of 1st system in these frames
     println( "making overall results summarise_frames")
     overall_results = summarise_frames!( total_frames, settings; do_gain_lose=do_gain_lose ) 
     return overall_results #  do_gain_lose = false  )

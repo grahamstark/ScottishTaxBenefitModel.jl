@@ -75,7 +75,7 @@ function get_base_cost( ;
     base_sys :: TaxBenefitSystem,
     observer :: Observable ) :: Real
     frames = do_one_run( settings, [base_sys], obs )        
-    settings.poverty_line = make_poverty_line( frames.hh[1], settings )
+    # settings.poverty_line = make_poverty_line( frames.hh[1], settings )
     pc_frames = summarise_frames!(frames, settings)
     base_cost = pc_frames.income_summary[1][1,:net_cost]
     return base_cost

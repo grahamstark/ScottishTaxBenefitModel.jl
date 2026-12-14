@@ -112,31 +112,6 @@ module RunSettings
         use_runtime_computed_weights => "Compute weights ar runtime",
         dont_use_weights => "Don't use weights; count all households as 1"])
 
-    """
-    return one of the 4 built-in poverty lines, or nothing if we want to compute our own.
-    """
-    function get_default_poverty_line( settings :: Settings; override_line :: Union{IneqIncomeMeasure,Nothing}=nothing  )::Union{Real,Nothing}
-        line = if isnothing(override_line)
-            settings.ineq_income_measure
-        else 
-            override_line
-        end
-        return if settings.poverty_line_source == pl_from_official
-            if line == eq_bhc_net_income
-                settings.poverty_line_bhc
-            else 
-                settings.poverty_line_ahc
-            end
-        elseif settings.poverty_line_source == pl_pre_computed
-            if line == eq_bhc_net_income
-                settings.modelled_poverty_line_bhc
-            else 
-                settings.modelled_poverty_line_ahc
-            end
-        else 
-            nothing
-        end
-    end
 
     # @enum DatasetType actual_data synthetic_data # FIXME this duplicates `DataSource` in `.Definitions``
     
@@ -178,7 +153,7 @@ module RunSettings
         do_sfc_behavioural_changes  :: Bool = setting_default( "do_sfc_behavioural_changes", true )
         means_tested_routing :: MT_Routing = eval( Symbol(setting_default( "means_tested_routing", "uc_full" )))
         disability_routing :: MT_Routing = eval( Symbol(setting_default( "disability_routing", "modelled_phase_in" )))
-        poverty_line_bhc :: Real = setting_default( "poverty_line_ahc", 0.0 )
+        poverty_line_bhc :: Real = setting_default( "poverty_line_bhc", 0.0 )
         modelled_poverty_line_bhc :: Real = setting_default( "modelled_poverty_line_bhc", 0.0 )
         # AHC line, 2-adult equivalent; used for the residual-income affordability measure
         poverty_line_ahc :: Real = setting_default( "poverty_line_ahc", 0.0 )
@@ -245,6 +220,32 @@ module RunSettings
     end
 
     const DEFAULT_SETTINGS = Settings()
+
+    """
+    return one of the 4 built-in poverty lines, or nothing if we want to compute our own.
+    """
+    function get_default_poverty_line( settings :: Settings; override_line :: Union{IneqIncomeMeasure,Nothing}=nothing  )::Union{Real,Nothing}
+        line = if isnothing(override_line)
+            settings.ineq_income_measure
+        else 
+            override_line
+        end
+        return if settings.poverty_line_source == pl_from_official
+            if line == eq_bhc_net_income
+                settings.poverty_line_bhc
+            else 
+                settings.poverty_line_ahc
+            end
+        elseif settings.poverty_line_source == pl_pre_computed
+            if line == eq_bhc_net_income
+                settings.modelled_poverty_line_bhc
+            else 
+                settings.modelled_poverty_line_ahc
+            end
+        else 
+            nothing
+        end
+    end
 
     """
     The name, as an artifactString of the main dataset artifact e.g.

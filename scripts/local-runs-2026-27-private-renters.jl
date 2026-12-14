@@ -16,6 +16,7 @@ using .RunSettings
 using .Incomes
 using .STBParameters
 using .WeightingData
+using .STBOutput: affordability_summary
 using CSV, DataFrames, Observables, StatsBase
 
 #
@@ -54,6 +55,10 @@ function settings_2026_27()
     s.do_legal_aid = false
     s.do_indirect_tax_calculations = false
     s.requested_threads = 4
+    # affordability (the aff_ columns) needs a poverty line known before the run;
+    # with pl_first_sys / pl_current_sys it's skipped. Pre-computed is 60% of the
+    # national model median, which is the right line for council figures too.
+    s.poverty_line_source = pl_pre_computed
     return s
 end
 
@@ -97,12 +102,44 @@ function prs_summary( settings, res, ccode )
         effective_sample = sum( d.w )^2 / sum( d.w .^ 2 ))
 end
 
+"""
+The standard affordability tables (all tenures) for one council, with the council
+added and, on the ratio and residual tables, the effective sample size ( (Σw)²/Σw² )
+of each group. Every council reweights the whole Scottish sample, so the raw count of
+households is the same everywhere; the effective sample is what shows how thin it is.
+"""
+function council_affordability( hhf :: DataFrame, ccode )
+    aff = affordability_summary( hhf; by = :tenure, weight = :weight )
+    groups = Dict( "All" => trues( nrow( hhf )))
+    for t in unique( hhf.tenure )
+        groups[string(t)] = hhf.tenure .== t
+    end
+    function effective( g )
+        w = hhf.weight[groups[g]]
+        sum( w .^ 2 ) > 0 ? sum( w )^2 / sum( w .^ 2 ) : 0.0
+    end
+    function addcols( d )
+        d = copy( d )
+        insertcols!( d, 1, :ccode => fill( ccode, nrow( d )),
+            :council => fill( WeightingData.LA_NAMES[ccode], nrow( d )))
+        if :group in propertynames( d )
+            d.effective_sample = effective.( d.group )
+        end
+        d
+    end
+    return (
+        ratios = addcols( aff.ratios ),
+        residuals = addcols( aff.residuals ),
+        bands = Dict( col => addcols( b ) for (col, b) in aff.bands ))
+end
+
 function do_runs()
     settings = settings_2026_27()
     sys = get_default_system_for_fin_year( 2026; scotland = true )
     obs = Observable( Progress( settings.uuid, "", 0, 0, 0, 0 ))
     FRSHouseholdGetter.initialise( settings; reset = true )   # national weights; backs itself up
     out = NamedTuple[]
+    affs = []
     for ccode in LA_CODES
         println( "council $(ccode): $(WeightingData.LA_NAMES[ccode])" )
         settings.ccode = ccode
@@ -110,11 +147,22 @@ function do_runs()
         FRSHouseholdGetter.set_local_weights_and_incomes!( settings; reset = false )
         res = do_one_run( settings, [sys], obs )
         push!( out, prs_summary( settings, res, ccode ))
+        push!( affs, council_affordability( res.hh[1], ccode ))
     end
     mkpath( INPUTS.outdir )
     d = DataFrame( out )
     CSV.write( joinpath( INPUTS.outdir, "prs-affordability-by-council-2026-27.csv" ), d )
-    return d
+    # standard affordability measures, all tenures, stacked over councils
+    # (cols = :union since not every council has every tenure in the sample)
+    ratios = vcat( [a.ratios for a in affs]...; cols = :union )
+    residuals = vcat( [a.residuals for a in affs]...; cols = :union )
+    CSV.write( joinpath( INPUTS.outdir, "affordability-ratios-by-council-2026-27.csv" ), ratios )
+    CSV.write( joinpath( INPUTS.outdir, "affordability-residuals-by-council-2026-27.csv" ), residuals )
+    for col in keys( affs[1].bands )
+        b = vcat( [a.bands[col] for a in affs]...; cols = :union )
+        CSV.write( joinpath( INPUTS.outdir, "affordability-bands-$(col)-by-council-2026-27.csv" ), b )
+    end
+    return (; prs = d, ratios, residuals )
 end
 
 if abspath( PROGRAM_FILE ) == @__FILE__

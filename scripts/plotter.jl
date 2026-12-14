@@ -278,7 +278,7 @@ function calculate_local()
         end
         frames = do_one_run( settings, [base_sys, no_ct_sys], obs )
         
-        settings.poverty_line = make_poverty_line( frames.hh[1], settings )
+        settings.poverty_line_source = pl_first_sys # line: 60% median of 1st system in these frames
 
          # cleanup we don't need code map her
         pc_frames[code] = summarise_frames!(frames, settings)
@@ -381,7 +381,7 @@ function calculate_local()
         end
 
     end # each council
-    settings.poverty_line = make_poverty_line( total_frames.hh[1], settings )
+    settings.poverty_line_source = pl_first_sys # line: 60% median of 1st system in these frames
     overall_results = summarise_frames!( total_frames, settings )
     (; overall_results, pc_frames, total_frames, revenues, base_sys, no_ct_sys, local_it_sys, progressive_ct_sys )
 end

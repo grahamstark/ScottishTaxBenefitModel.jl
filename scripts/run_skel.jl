@@ -44,9 +44,9 @@ sys2.ni.primary_class_1_rates = [0,0,0.16,0.0325]
 tot = 0
 results = do_one_run( settings, [sys1,sys2], obs )
 h1 = results.hh[1]
-settings.poverty_line = make_poverty_line( results.hh[1], settings )
+settings.poverty_line_source = pl_first_sys # line: 60% median of 1st system in these frames
 dump_frames( settings, results )
-println( "poverty line = $(settings.poverty_line)")
+println( "poverty line = $(make_poverty_line( results.hh[1], settings ))")
 outf = summarise_frames!( results, settings )
 println( outf )
 gl = make_gain_lose( results.hh[1], results.hh[2], settings )

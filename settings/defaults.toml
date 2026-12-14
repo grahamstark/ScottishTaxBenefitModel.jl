@@ -58,10 +58,10 @@ include_institutional_population = false   # P
 weighting_target_year = 2027   # P
 weighting_relative_to_ons_weights = false   # P
 # Official line: 2025 un-uprated BHC https://www.gov.uk/government/statistics/households-below-average-income-for-financial-years-ending-1995-to-2025/households-below-average-income-an-analysis-of-the-uk-income-distribution-fye-1995-to-fye-2025#the-overall-income-distribution
-# 374.0 x 143.1/139.4 (CPI 2026Q4 / (2025Q2/3av))
-poverty_line_bhc = 443.47 # 432.0
+# (432.0,374.0) x 144.8/134.1 (CPI 2026Q4 / 2024Q3)
+poverty_line_bhc = 466.46979 # orig 432.0
 modelled_poverty_line_bhc = 508.5801615796091
 # 2025 un-uprated AHC, same source: 60% of the £623 AHC median
-poverty_line_ahc = 383.97 #
+poverty_line_ahc = 403.84 #
 modelled_poverty_line_ahc = 467.30258331465944
 

@@ -59,9 +59,8 @@ function do_basic_run(
        FRSHouseholdGetter.initialise( settings; reset=reset )
    results = do_one_run( settings, sys, obs )
    h1 = results.hh[1]
-   # settings.poverty_line = make_poverty_line( results.hh[1], settings )
    # dump_frames( settings, results )
-   println( "poverty line = $(settings.poverty_line)")
+   println( "poverty line = $(make_poverty_line( results.hh[1], settings ))")
    summary = summarise_frames!( results, settings )
    return (summary, results, settings )
 end
