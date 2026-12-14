@@ -24,7 +24,7 @@ using CSV
 settings = Settings()# get_all_uk_settings_2023()
 settings.do_indirect_tax_calculations = true
 settings.do_marginal_rates = false
-settings.poverty_line=100.0 # arbit
+settings.poverty_line_ahc=100.0 # arbit
 
 # observer = Observer(Progress("",0,0,0))
 tot = 0

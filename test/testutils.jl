@@ -200,7 +200,7 @@ function do_basic_run( settings :: Settings, sys :: Vector; reset = false ) :: T
        FRSHouseholdGetter.initialise( settings; reset=reset )
    results = do_one_run( settings, sys, obs )
    h1 = results.hh[1]
-   settings.poverty_line = make_poverty_line( results.hh[1], settings )
+   # settings.modelled_poverty_line_bhc = make_poverty_line( results.hh[1], settings )
    dump_frames( settings, results )
    summary = summarise_frames!( results, settings )
    dump_summaries( settings, summary )

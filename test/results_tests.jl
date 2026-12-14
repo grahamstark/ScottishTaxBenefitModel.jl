@@ -5,6 +5,8 @@ using .ModelHousehold:
     get_benefit_units,
     get_head
 
+using .RunSettings
+
 using .Incomes 
 
 using .Results: 
@@ -33,6 +35,7 @@ using .ExampleHelpers
 #
 
 @testset "Results record creation and summation" begin
+    settings = Settings()
     sph = get_example( single_parent_hh )
     sph.gross_rent = 200.0
     sph.water_and_sewerage = 0
@@ -43,15 +46,15 @@ using .ExampleHelpers
     hp = head.pid
     headr :: IndividualResult = hrs.bus[1].pers[hp]
     headr.income[income_tax] = 100.0
-    aggregate!( sph, hrs )
+    aggregate!( hrs, sph, settings )
     @test hrs.income[income_tax] == 100.0
     @test hrs.bus[1].income[income_tax] == 100.0
     # check we don't ever double-count
-    aggregate!( sph, hrs )
+    aggregate!( hrs, sph, settings )
     @test hrs.income[income_tax] == 100.0
     @test hrs.bus[1].income[income_tax] == 100.0
     headr.income[wages] = 1_000.0
-    aggregate!( sph, hrs )
+    aggregate!( hrs, sph, settings )
     @test hrs.income[wages] == 1_000.0
     @test hrs.bus[1].income[wages] == 1_000.0
     @test has_any( hrs, wages ) 
@@ -90,7 +93,7 @@ using .ExampleHelpers
 
     t_wages = total( mhrs, wages )
     mheadr.income[local_taxes] = 100
-    aggregate!( mbhh, mhrs )
+    aggregate!( mhrs, mbhh, settings )
 
     @test t_wages ≈ 800 + 400 # bu 1 has 400 in data
     @test mhrs.bhc_net_income ≈ t_wages - 100

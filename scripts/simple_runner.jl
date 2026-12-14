@@ -42,11 +42,11 @@ function do_basic_run( systems )
     results = do_one_run( settings, systems, obs )
     # h1 = results.hh[1]
     # pretty_table( h1[:,[:weighted_people,:bhc_net_income,:eq_bhc_net_income,:ahc_net_income,:eq_ahc_net_income]] )
-    settings.poverty_line = 381.0 # 630*0.6 # 
-    settings.poverty_line_source = pl_from_settings
+    # settings.poverty_line_bhc = 381.0 # 630*0.6 # 
+    settings.poverty_line_source = pl_pre_computed
+    settings.ineq_income_measure = eq_ahc_net_income
     mypl = make_poverty_line( results.hh[1], settings )
     dump_frames( settings, results )
-    println( "poverty line = $(settings.poverty_line)")
     outf = summarise_frames!( results, settings )
     println( outf )
     gl = make_gain_lose( results.hh[1], results.hh[2], settings )

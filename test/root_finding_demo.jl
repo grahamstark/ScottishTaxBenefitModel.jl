@@ -36,7 +36,7 @@ function initialise_settings()::Settings
 	settings.income_data_source = ds_frs
 	settings.dump_frames = false
 	settings.do_marginal_rates = false
-	settings.poverty_line = 100.0 # doesn't matter so long as +ive
+	settings.poverty_line_ahc = 100.0 # doesn't matter so long as +ive
 	settings.requested_threads = 4
 	settings.dump_frames = true
 	return settings

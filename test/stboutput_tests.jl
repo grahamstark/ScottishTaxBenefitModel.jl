@@ -17,7 +17,7 @@ using Test
 
 settings = RunSettings.get_all_uk_settings_2023()
 settings.do_marginal_rates = false
-settings.poverty_line=100.0 # arbit
+settings.poverty_line_bhc=100.0 # arbit
 
 # observer = Observer(Progress("",0,0,0))
 tot = 0

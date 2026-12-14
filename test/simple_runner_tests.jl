@@ -30,6 +30,9 @@ function getSet()
     settings.do_marginal_rates = true
     settings.dump_frames = true
     settings.means_tested_routing = uc_full
+    settings.poverty_line_source = pl_first_sys
+    settings.ineq_income_measure = eq_ahc_net_income
+    settings.requested_threads = 4
     return settings
 end
 
