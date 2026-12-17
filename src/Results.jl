@@ -440,7 +440,7 @@ module Results
 
     # -- affordability --
     const AffordMap{T} = Dict{AffordItem,AffordabilityArray{T}} where T <: Real
-    export AffordMap
+    export AffordMap, affordability_cost
 
     @with_kw mutable struct HouseholdResult{RT<:Real}
         income = Incomes.make_a( RT )
@@ -461,6 +461,9 @@ module Results
         # FIXME note this is at the household level, which makes local income taxes, etc. akward. OK for now.
         local_tax = LocalTaxes{RT}()
         affordability = AffordMap{RT}()
+        # household Minimum Income Standard, AHC, £pw: sum over benefit units;
+        # NaN unless `settings.do_mis_calculations` (see `MinimumIncomeStandard`)
+        mis_ahc :: RT = RT(NaN)
         # 
         # FIXME make this `people` to match the ModelHousehold
         # and adapt the get_benefit_units function 
@@ -487,30 +490,48 @@ module Results
     * gross costs go with BHC net income *including* HB, DHP and the UC housing element;
     * net costs (after those benefits) go with BHC net income *excluding* them, so the
       help isn't counted twice;
-    * the residual measure only makes sense for the full housing bill: BHC income minus
-      gross housing costs is AHC income, compared with the AHC poverty line, scaled from
-      the couple level (see `TWO_ADS_EQ_SCALES`) to this household.
+    * the residual measures only make sense for the full housing bill: BHC income minus
+      gross housing costs is AHC income, compared with
+      - the AHC poverty line, scaled from the couple level (see `TWO_ADS_EQ_SCALES`)
+        to this household (`residual_income_level`), and/or
+      - the household's Minimum Income Standard (`mis_residual_level`).
 
-    `poverty_line_ahc` is the (2-adult equivalent) AHC line, e.g. `settings.poverty_line_ahc`.
+    `poverty_line_ahc` is the (2-adult equivalent) AHC line, e.g. `settings.poverty_line_ahc`;
+    `mis_line` is the household's MIS plus any costs MIS leaves out that should come off
+    income (childcare). Either can be `nothing`, and its measure isn't calculated.
     Measures not asked for, or undefined, are `NaN` - see `calc_affordability_of`.
     """
     function calc_affordability!( 
         hres :: HouseholdResult{T}, 
         hh :: Household,
-        poverty_line_ahc :: Real ) where T
-        pl = poverty_line_ahc * hh.equivalence_scales.oecd_ahc / TWO_ADS_EQ_SCALES.oecd_ahc
+        poverty_line_ahc :: Union{Real,Nothing};
+        mis_line :: Union{Real,Nothing} = nothing ) where T
+        pl = isnothing( poverty_line_ahc ) ? T(NaN) :
+            poverty_line_ahc * hh.equivalence_scales.oecd_ahc / TWO_ADS_EQ_SCALES.oecd_ahc
         inc = hres.bhc_net_income
         inc_ex_hb = inc - hres.all_housing_benefits
         ratio = (cost_income_ratio,)
-        both = (cost_income_ratio, residual_income_level)
-        for (item, cost, income, measures) in (
-            (aff_gross_rent,          hh.gross_rent,            inc,       ratio),
-            (aff_net_rent,            hres.net_rent,            inc_ex_hb, ratio),
-            (aff_gross_housing_costs, hres.gross_housing_costs, inc,       both),
-            (aff_net_housing_costs,   hres.net_housing_costs,   inc_ex_hb, ratio))
+        full = (cost_income_ratio,
+            (isnothing( poverty_line_ahc ) ? () : (residual_income_level,))...,
+            (isnothing( mis_line ) ? () : (mis_residual_level,))... )
+        for (item, income, measures) in (
+            (aff_gross_rent,          inc,       ratio),
+            (aff_net_rent,            inc_ex_hb, ratio),
+            (aff_gross_housing_costs, inc,       full),
+            (aff_net_housing_costs,   inc_ex_hb, ratio))
             hres.affordability[item] = calc_affordability_of(;
-                cost, income, poverty_line=pl, measures, T )
+                cost = affordability_cost( hres, hh, item ), income,
+                poverty_line = pl, mis_line = something( mis_line, T(NaN) ), measures, T )
         end
+    end
+
+    "The cost each `AffordItem` measures."
+    function affordability_cost( hres :: HouseholdResult, hh :: Household, item :: AffordItem ) :: Real
+        item == aff_gross_rent && return hh.gross_rent
+        item == aff_net_rent && return hres.net_rent
+        item == aff_gross_housing_costs && return hres.gross_housing_costs
+        item == aff_net_housing_costs && return hres.net_housing_costs
+        error( "no cost for $item" )
     end
 
     function to_string( hr :: HouseholdResult, depth=0 )::String
@@ -720,8 +741,15 @@ module Results
         # if we want to use the poverty line computed during the run, 
         # affordability needs to be computed seperately
         poverty_line = get_default_poverty_line( settings; override_line=eq_ahc_net_income )
-        if ! isnothing( poverty_line ) 
-            calc_affordability!( hres, hh, poverty_line )
+        # MIS AHC excludes childcare, so (optionally) it comes off income: here, added to the line
+        mis_line = if settings.do_mis_calculations
+            hres.mis_ahc + (settings.mis_deduct_childcare ?
+                sum( pers.cost_of_childcare for pers in values( hh.people )) : zero(T))
+        else
+            nothing
+        end
+        if ! (isnothing( poverty_line ) && isnothing( mis_line ))
+            calc_affordability!( hres, hh, poverty_line; mis_line )
         end
         
         # For compatibility with e.g. UKMod, EQ Rate here are relative 

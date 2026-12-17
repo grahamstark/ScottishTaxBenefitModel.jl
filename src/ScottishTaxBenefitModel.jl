@@ -97,6 +97,9 @@ export ExampleHouseholdGetter
 include("STBParameters.jl" )
 export STBParameters
 
+include( "MinimumIncomeStandard.jl" )
+export MinimumIncomeStandard
+
 include( "BenefitGenerosity.jl")
 export BenefitGenerosity
 

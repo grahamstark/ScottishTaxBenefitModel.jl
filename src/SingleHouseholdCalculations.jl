@@ -94,6 +94,8 @@ using .OtherTaxes: calculate_other_taxes!, calculate_wealth_tax!
 
 using .CrudeTakeup: correct_for_caseload_non_takeup!
 
+using .MinimumIncomeStandard: household_mis, mis_params
+
 export do_one_calc
 
 "One complete calculation for a single household and tb system."
@@ -256,6 +258,9 @@ function do_one_calc(
     end
     if settings.do_dodgy_takeup_corrections
         correct_for_caseload_non_takeup!( hres, hh, intermed )
+    end
+    if settings.do_mis_calculations
+        hres.mis_ahc = household_mis( bus, sys.age_limits, mis_params( settings ))
     end
     aggregate!( hres, hh, settings )
     if settings.do_legal_aid

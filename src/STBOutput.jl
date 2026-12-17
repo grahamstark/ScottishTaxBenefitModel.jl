@@ -9,7 +9,8 @@ using PrettyTables
 
 using StatsBase
 using ScottishTaxBenefitModel
-using .Affordability:AffordabilityMeasures
+using .Affordability: AffordabilityMeasures, AffordabilityStatus, afford_undefined,
+    afford_cost_induced, afford_low_income, affordability_status, RESIDUAL_MEASURES
 using .Definitions
 using .Utils
 using .Results: 
@@ -18,7 +19,8 @@ using .Results:
     OneLegalAidResult,
     LegalAidResult,
     IndividualResult,
-    total
+    total,
+    affordability_cost
 
 using .Incomes
 using .LegalAidOutput
@@ -63,9 +65,9 @@ const DUMP_FILE_DESCRIPTION =
 * incomes-histogram-yy.csv - histogram of income for system yy, plus means, median, max, min
 * metrs-histogram-yy.csv - likewise for Marginal Effective Tax Rates
 * deciles-xx - deciles for system xx
-* affordability-ratios-summary-xx.csv - housing costs as % of income: % with a cost, % with no income, medians, % over 30/50/100%, by tenure;
-* affordability-residuals-summary-xx.csv - income left after housing costs relative to the AHC poverty line: medians, % below it;
-* affordability-bands-(measure)-xx.csv - histogram-like tables: % of households in each band, by tenure;
+* affordability-ratios-summary-xx.csv - housing costs as % of income: % with a cost, % with no income, medians, % over 30/50/100%, by tenure group (`settings.affordability_by`);
+* affordability-residuals-summary-xx.csv - income left after housing costs relative to the AHC poverty line and/or the MIS: medians, % below it, split into cost induced and low income;
+* affordability-bands-(measure)-xx.csv - histogram-like tables: % of households in each band, by tenure group (`settings.affordability_by`);
 * sfc-behavioural_adjustments-xxx-vs-1.csv 
 
 ## Other Tables
@@ -127,8 +129,14 @@ function make_household_results_frame( RT :: DataType, n :: Int ) :: DataFrame
         aff_gross_housing_costs_cost_income_ratio = fill(RT(NaN),n),
         aff_net_housing_costs_cost_income_ratio = fill(RT(NaN),n),        
         aff_gross_housing_costs_residual_income_level = fill(RT(NaN),n),
-        
-        num_children = zeros(RT,n))
+        aff_gross_housing_costs_mis_residual_level = fill(RT(NaN),n),
+        mis_ahc = fill(RT(NaN),n),
+
+        num_children = zeros(RT,n),
+        # after num_children so `hdiff` doesn't try to subtract them
+        aff_gross_housing_costs_residual_income_level_status = fill(afford_undefined,n),
+        aff_gross_housing_costs_mis_residual_level_status = fill(afford_undefined,n),
+        tenure_group = fill( Other_Tenure, n ))
 end
 
 function hdiff( df1 :: DataFrame, df2 :: DataFrame )
@@ -343,6 +351,7 @@ function fill_hh_frame_row!( hr :: DataFrameRow, hh :: Household, hres :: Househ
     hr.num_people = nps
     hr.hh_type = num_people( hh ) ## FIXME
     hr.tenure = hh.tenure
+    hr.tenure_group = tenure_group( hh.tenure )
     hr.region = hh.region
     hr.decile = -1
     hr.eq_scale_bhc = hh.equivalence_scales.oecd_bhc
@@ -357,13 +366,18 @@ function fill_hh_frame_row!( hr :: DataFrameRow, hh :: Household, hres :: Househ
     hr.eq_ahc_net_income = hres.eq_ahc_net_income
     hr.indirect_taxes = total( hres.indirect )
 
+    hr.mis_ahc = hres.mis_ahc
     for (ak,av) in hres.affordability 
         for mk in instances(AffordabilityMeasures)
             key = Symbol( string(ak)*"_"*string(mk))
             # only the (item,measure) pairs that have a column, e.g. the
-            # residual measure is only calculated for gross housing costs
+            # residual measures are only calculated for gross housing costs
             if hasproperty( hr, key )
                 hr[key] = av[mk]
+            end
+            skey = Symbol( key, "_status" )
+            if (mk in RESIDUAL_MEASURES) && hasproperty( hr, skey )
+                hr[skey] = affordability_status( av[mk], affordability_cost( hres, hh, ak ))
             end
         end
     end
@@ -1425,7 +1439,8 @@ const AFFORD_RATIO_COLS = [
     :aff_net_housing_costs_cost_income_ratio ]
 
 const AFFORD_RESIDUAL_COLS = [
-    :aff_gross_housing_costs_residual_income_level ]
+    :aff_gross_housing_costs_residual_income_level,
+    :aff_gross_housing_costs_mis_residual_level ]
 
 # % of income; bands are [lower,upper)
 const AFFORD_RATIO_BREAKS = [0.0, 10, 20, 30, 40, 50, 75, 100, Inf]
@@ -1434,7 +1449,7 @@ const AFFORD_RATIO_LABELS = [
 # "commonly used" thresholds: 30% (the usual housing affordability rule) and 50%
 const AFFORD_RATIO_THRESHOLDS = [30.0, 50.0, 100.0]
 
-# £pw residual income after the cost, relative to the (AHC) poverty line; -ive = below it
+# £pw residual income after the cost, relative to the (AHC) poverty line or the MIS; -ive = below it
 const AFFORD_RESIDUAL_BREAKS = [-Inf, -200, -100, -50, 0, 50, 100, 200, 500, Inf]
 const AFFORD_RESIDUAL_LABELS = [
     "Below -£200", "-£200 to -£100", "-£100 to -£50", "-£50 to £0",
@@ -1452,6 +1467,7 @@ end
 function _afford_groups( hh :: AbstractDataFrame, by )
     groups = Pair{String,BitVector}[ "All" => trues( nrow( hh )) ]
     if ! isnothing( by )
+        by in propertynames( hh ) || error( "affordability: no column `$by` to group by" )
         for g in sort( unique( hh[!,by] ))
             push!( groups, string(g) => hh[!,by] .== g )
         end
@@ -1472,7 +1488,7 @@ For residual columns, NaN is also shown as "Undefined".
 function affordability_bands(
     hh :: AbstractDataFrame,
     col :: Symbol;
-    by = :tenure,
+    by = :tenure_group,
     weight = :weight ) :: DataFrame
     is_ratio = col in AFFORD_RATIO_COLS
     breaks, labels = is_ratio ?
@@ -1511,14 +1527,21 @@ One row per affordability column and group, with the headline numbers:
 * for ratios: `pct_with_cost` (ratio > 0), `pct_no_income` (undefined),
   `median` (of households with a cost and a positive income), and
   `pct_over_30/50/100` (% of *all* households in the group above that % of income);
-* for the residual: `median` (£pw), `pct_below_zero` (% left below the poverty line
-  after paying the cost), `pct_below_minus_100`.
+* for the residuals (poverty line and MIS): `median` (£pw), `pct_below_zero` (% left
+  below the line after paying the cost), `pct_below_minus_100`, and that `pct_below_zero`
+  split into `pct_cost_induced` (above the line before the cost) and `pct_low_income`
+  (below it even with no cost); see `Affordability.affordability_status`.
+
+`by` is the household frame column to group by: `:tenure_group` (private renters, social
+renters, owners, other; the default), `:tenure` (the detailed tenure types), any other
+column, or `nothing` for "All" only. `weight` is the weight column: `:weight` (households)
+or `:weighted_people` (people).
 
 Not means: the ratios have enormous outliers where income is a few pence.
 """
 function affordability_summary(
     hh :: AbstractDataFrame;
-    by = :tenure,
+    by = :tenure_group,
     weight = :weight ) :: NamedTuple
     ratios = DataFrame(
         measure = Symbol[], group = String[], households = Float64[],
@@ -1526,9 +1549,13 @@ function affordability_summary(
         pct_over_30 = Float64[], pct_over_50 = Float64[], pct_over_100 = Float64[] )
     residuals = DataFrame(
         measure = Symbol[], group = String[], households = Float64[],
-        median = Float64[], pct_below_zero = Float64[], pct_below_minus_100 = Float64[] )
+        median = Float64[], pct_below_zero = Float64[], pct_below_minus_100 = Float64[],
+        pct_cost_induced = Float64[], pct_low_income = Float64[] )
     pct( mask, w, tot ) = tot > 0 ? 100*sum( w[mask] )/tot : 0.0
     wmedian( v, w ) = isempty( v ) ? NaN : median( v, Weights( w ))
+    # residual measures not calculated in this run (no poverty line, MIS switched off) are skipped
+    rescols = [col for col in AFFORD_RESIDUAL_COLS
+        if col in propertynames( hh ) && any( !isnan, hh[!,col] )]
     for (gname, rows) in _afford_groups( hh, by )
         w = hh[rows, weight]
         tot = sum( w )
@@ -1543,18 +1570,20 @@ function affordability_summary(
                 wmedian( v[withcost], w[withcost] ),
                 [pct( defined .& (v .> t), w, tot ) for t in AFFORD_RATIO_THRESHOLDS]... ))
         end
-        for col in AFFORD_RESIDUAL_COLS
-            col in propertynames( hh ) || continue
+        for col in rescols
             v = hh[rows, col]
             defined = .! isnan.( v )
+            st = hh[rows, Symbol( col, "_status" )]
             push!( residuals, ( col, gname, tot,
                 wmedian( v[defined], w[defined] ),
                 pct( defined .& (v .< 0), w, tot ),
-                pct( defined .& (v .< -100), w, tot )))
+                pct( defined .& (v .< -100), w, tot ),
+                pct( st .== afford_cost_induced, w, tot ),
+                pct( st .== afford_low_income, w, tot )))
         end
     end
     bands = Dict( col => affordability_bands( hh, col; by, weight )
-        for col in vcat( AFFORD_RATIO_COLS, AFFORD_RESIDUAL_COLS ) if col in propertynames( hh ))
+        for col in vcat( filter( in( propertynames( hh )), AFFORD_RATIO_COLS ), rescols ))
     return (; ratios, residuals, bands )
 end
 
@@ -1615,7 +1644,7 @@ function summarise_frames!(
             frames.hh[sysno], 
             income_measure=income_measure ))
         push!( taxable_income_hists, make_taxable_income_hists(frames.income[sysno] ))
-        push!( affordability, affordability_summary( frames.hh[sysno] ))
+        push!( affordability, affordability_summary( frames.hh[sysno]; by = settings.affordability_by ))
 
         push!(income_summary, 
             summarise_inc_frame(frames.income[sysno]))
