@@ -308,13 +308,22 @@ end
 
 function uprate!( hh :: Household, settings::Settings )
 
-    hh.water_and_sewerage  = uprate( hh.water_and_sewerage , hh.interview_year, hh.quarter, upr_housing_rents )
+    hh.water_and_sewerage  = uprate( hh.water_and_sewerage , hh.interview_year, hh.quarter, upr_costs )
     hh.mortgage_payment = uprate( hh.mortgage_payment, hh.interview_year, hh.quarter, upr_housing_oo )
     hh.mortgage_interest = uprate( hh.mortgage_interest, hh.interview_year, hh.quarter, upr_housing_oo )
     hh.mortgage_outstanding = uprate( hh.mortgage_outstanding, hh.interview_year, hh.quarter, upr_housing_oo )
-    hh.gross_rent = uprate( hh.gross_rent, hh.interview_year, hh.quarter, upr_housing_rents )
-    hh.other_housing_charges = uprate( hh.other_housing_charges, hh.interview_year, hh.quarter, upr_nominal_gdp )
-    hh.gross_housing_costs = uprate( hh.gross_housing_costs, hh.interview_year, hh.quarter, upr_nominal_gdp )
+    # we need a complete revision of all this
+    housing_target = if hh.tenure in Set([Private_Rented_Unfurnished,Private_Rented_Furnished])
+        upr_housing_private_rents
+    elseif hh.tenure in Set([Council_Rented, Housing_Association ])
+        upr_housing_public_rents
+    else 
+        upr_costs      
+    end
+    hh.gross_rent = uprate( hh.gross_rent, hh.interview_year, hh.quarter, housing_target )
+      
+    hh.other_housing_charges = uprate( hh.other_housing_charges, hh.interview_year, hh.quarter, upr_costs )
+    hh.gross_housing_costs = uprate( hh.gross_housing_costs, hh.interview_year, hh.quarter, housing_target )
     # hh.total_income = uprate( hh.total_income, hh.interview_year, hh.quarter, upr_nominal_gdp )
     if settings.wealth_method != matching # since matched wealth data is pre-uprated
         hh.net_physical_wealth = uprate( hh.net_physical_wealth, hh.interview_year, hh.quarter, upr_nominal_gdp )

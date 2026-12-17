@@ -32,7 +32,8 @@ export uprate, UPRATE_MAPPINGS
 #
 Uprate_Map = Dict(
     upr_earnings => :average_earnings,
-    upr_housing_rents => :actual_rents_for_housing,
+    upr_housing_public_rents => :scotland_rent_index, # actual_rents_for_housing,
+    upr_housing_private_rents => :scotland_rent_index,
     upr_housing_oo => :mortgage_interest_payments,
     upr_unearned => :nominal_gdp,
     upr_costs => :cpi,

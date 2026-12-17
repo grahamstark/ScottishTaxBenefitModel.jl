@@ -58,9 +58,13 @@ no income. Skip `NaN`s when averaging (`filter(!isnan, …)`).
 | `poverty_line` | 432.0 | BHC, 2-adult equivalent: 60% of the FYE 2025 UK BHC median (£719), HBAI. |
 | `poverty_line_ahc` | 374.0 | AHC, 2-adult equivalent: 60% of the FYE 2025 UK AHC median (£623), same HBAI release. Used for the residual measure. |
 
-Both are un-uprated FYE 2025 figures. The poverty lines in the model's own outputs
-(`poverty_line_source`) are worked out separately, after the run; the affordability
-measure always uses the settings value.
+Both are un-uprated FYE 2025 figures.
+
+**Superseded (14 December):** these settings have been replaced by `poverty_line_bhc` /
+`poverty_line_ahc` (uprated to 2026 Q4) and `modelled_poverty_line_bhc` /
+`modelled_poverty_line_ahc`. The line is chosen with `get_default_poverty_line`.
+Affordability is only calculated with `pl_from_official` or `pl_pre_computed`. See
+`session-log-2026-12-14.md`, section 2.
 
 Scaling to the household: `line × hh_eq_scale / TWO_ADS_EQ_SCALES` (the 2-adult
 scale is 1.5 BHC, 1.72 AHC). An earlier version left out the division, so every

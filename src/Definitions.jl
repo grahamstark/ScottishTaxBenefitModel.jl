@@ -1943,7 +1943,8 @@ export
    Uprate_Item_Type,
    upr_no_uprate,
    upr_earnings,
-   upr_housing_rents,
+   upr_housing_public_rents,
+   upr_housing_private_rents,
    upr_housing_oo,
    upr_unearned,
    upr_costs,
@@ -1956,7 +1957,8 @@ export
 @enum Uprate_Item_Type begin
     upr_no_uprate
     upr_earnings
-    upr_housing_rents
+    upr_housing_public_rents
+    upr_housing_private_rents
     upr_housing_oo
     upr_unearned
     upr_costs

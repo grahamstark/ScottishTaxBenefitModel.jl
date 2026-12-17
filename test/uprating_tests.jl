@@ -8,6 +8,7 @@ using .ExampleHouseholdGetter
 using .FRSHouseholdGetter
 using .Definitions
 using .ExampleHelpers
+using .Incomes
 
 prfr = Uprating.load_prices( Settings() )
 
