@@ -225,6 +225,7 @@ mis_ahc( f :: MISFamily, p :: MISParams = MISParams() ) :: Float64 = mis_breakdo
 """
 MIS family for a benefit unit. A pensioner family has no children and every adult over
 state pension age (the system's `age_limits`, checked as elsewhere in the model).
+# GKS FIXME - there's a very similar idea to this in EquivalenceScales. Merge?
 """
 function mis_family( bu :: BenefitUnit, age_limits :: AgeLimits ) :: MISFamily
     child_ages = Int[bu.people[pid].age for pid in bu.children]
@@ -245,6 +246,8 @@ household_mis( bus :: BenefitUnits, age_limits :: AgeLimits, p :: MISParams ) ::
 """
 Copy of `p` with every £ amount multiplied by `factor`. Ages, miles and flags are
 unchanged; motoring is uprated through its £ per mile.
+GKS FIXME we have a plan to uprate all parameters using annotations to the fields - 
+make sure we include this one.
 """
 function uprate_mis( p :: MISParams, factor :: Real ) :: MISParams
     vals = map( fieldnames( MISParams )) do f
