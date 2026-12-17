@@ -15,10 +15,26 @@ using .EnumeratedArrays
 
 """
 cost_income_ratio: 100*cost/income (a % of income);
-residual_income_level: income - cost - poverty_line (£pw; -ive means the cost pushes the household below the line).
+residual_income_level: income - cost - poverty_line (£pw; -ive means the household is below the line after the cost);
+mis_residual_level: income - cost - mis_line, the same against the household's Minimum Income
+Standard (see `MinimumIncomeStandard`) instead of the poverty line.
 """
-@enum AffordabilityMeasures cost_income_ratio residual_income_level
-export AffordabilityMeasures, cost_income_ratio, residual_income_level
+@enum AffordabilityMeasures cost_income_ratio residual_income_level mis_residual_level
+export AffordabilityMeasures, cost_income_ratio, residual_income_level, mis_residual_level
+
+const RESIDUAL_MEASURES = (residual_income_level, mis_residual_level)
+export RESIDUAL_MEASURES
+
+"""
+For a residual measure:
+afford_ok: at or above the line after the cost;
+afford_cost_induced: above the line before the cost, below it after: the cost causes the shortfall;
+afford_low_income: below the line even with no cost;
+afford_undefined: not calculated.
+"""
+@enum AffordabilityStatus afford_ok afford_cost_induced afford_low_income afford_undefined
+export AffordabilityStatus, afford_ok, afford_cost_induced, afford_low_income, afford_undefined
+export affordability_status
 
 const AffordabilityArray{T} = EnumeratedArray{AffordabilityMeasures,T} where T<:Real
 export AffordabilityArray, calc_affordability_of
@@ -33,6 +49,7 @@ function calc_affordability_of(;
     cost :: Real,
     income :: Real,
     poverty_line :: Real = 0.0,
+    mis_line :: Real = 0.0,
     measures = (cost_income_ratio, residual_income_level),
     T :: Type = Float64 )::AffordabilityArray
     a = AffordabilityArray{T}( fill( T(NaN), length( instances( AffordabilityMeasures ))))
@@ -42,7 +59,20 @@ function calc_affordability_of(;
     if residual_income_level in measures
         a.residual_income_level = income - cost - poverty_line
     end
+    if mis_residual_level in measures
+        a.mis_residual_level = income - cost - mis_line
+    end
     return a
+end
+
+"""
+Status of a household on a residual measure (see `AffordabilityStatus`), given the
+`residual` (income - cost - line) and the `cost` it was calculated with.
+"""
+function affordability_status( residual :: Real, cost :: Real ) :: AffordabilityStatus
+    isnan( residual ) && return afford_undefined
+    residual >= 0 && return afford_ok
+    return residual + cost >= 0 ? afford_cost_induced : afford_low_income
 end
 
 end # module

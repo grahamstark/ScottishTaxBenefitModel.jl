@@ -189,6 +189,11 @@ module RunSettings
         
         use_shs :: Bool = setting_default( "use_shs", true )
         do_indirect_tax_calculations :: Bool = setting_default( "do_indirect_tax_calculations", false)
+        # Minimum Income Standard (AHC) as an affordability line: see MinimumIncomeStandard, Affordability
+        do_mis_calculations :: Bool = setting_default( "do_mis_calculations", false )
+        mis_deduct_childcare :: Bool = setting_default( "mis_deduct_childcare", true )
+        # household frame column the affordability summaries are grouped by, e.g. tenure_group or tenure
+        affordability_by :: Symbol = Symbol( setting_default( "affordability_by", "tenure_group" ))
         
         # legal aid        
         do_legal_aid  :: Bool = setting_default( "do_legal_aid", false )
