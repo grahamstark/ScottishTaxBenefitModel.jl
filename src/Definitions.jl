@@ -1204,6 +1204,19 @@ function is_private_renter( tt::Tenure_Type)::Bool
    tt in [Private_Rented_Furnished, Private_Rented_Unfurnished]
 end
 
+"""
+Broad tenure groups, in reporting order. Other_Tenure is rent free, squats and missing.
+"""
+@enum Tenure_Group Private_Renter Social_Renter Owner_Occupier Other_Tenure
+export Tenure_Group, Private_Renter, Social_Renter, Owner_Occupier, Other_Tenure, tenure_group
+
+function tenure_group( tt::Tenure_Type )::Tenure_Group
+   is_private_renter( tt ) && return Private_Renter
+   is_social_renter( tt ) && return Social_Renter
+   is_owner_occupier( tt ) && return Owner_Occupier
+   return Other_Tenure
+end
+
 
 
 export CT_Band  # mapped from ctband

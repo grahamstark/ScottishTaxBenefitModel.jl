@@ -209,7 +209,122 @@ through.
   ratios, net rent, and the residual equal to AHC income minus the household's AHC
   line.
 
-## 6. Separately: legal aid test failure (`legal_aid_calculations_tests.jl`, "New Costs Model")
+## 6. Minimum Income Standard (MIS) as a second line
+
+Added December 2026, ported from the FES rent-affordability work. MIS is the budget,
+AHC, that a family needs for a minimum acceptable standard of living (CRSP/JRF). It
+gives a second residual measure beside the poverty line: one that depends on who is
+in the household rather than on a scaled 2-adult line.
+
+### Where things are
+
+| What | Where |
+|---|---|
+| The budget: components, age bands, benefit unit → MIS family, CPI uprating | `src/MinimumIncomeStandard.jl` (no comparison with income in here) |
+| Household MIS, £pw (sum over benefit units) | `hres.mis_ahc`, set in `SingleHouseholdCalculations.do_one_calc` before `aggregate!` |
+| The comparison | measure `mis_residual_level` in `Affordability`, on `aff_gross_housing_costs` only, in `Results.calc_affordability!` |
+| Status on any residual measure | `Affordability.affordability_status( residual, cost )` |
+| The cost each item measures | `Results.affordability_cost( hres, hh, item )`, used by the calculation and the output |
+
+### Definition
+
+`mis_residual_level = BHC net income − gross housing costs − (MIS + childcare)`
+`= AHC net income − childcare − MIS`.
+
+MIS AHC leaves out rent, council tax, water and childcare. Council tax is already off
+BHC income (net of CTR), water and other housing costs are in gross housing costs, and
+childcare (`person.cost_of_childcare`, summed over the household) is added to the line
+when `mis_deduct_childcare` is true. That is the same as taking it off income, and it
+leaves one income per cost, as the pairing table needs.
+
+**Household MIS** is the sum of each benefit unit's MIS: no allowance for sharing
+between units, so it's the upper bound of the household's needs.
+
+**Families.** A benefit unit's adults (1 or 2) and its children's ages. Pensioner
+family: no children and every adult over state pension age, from the system's
+`age_limits` (checked the same way as elsewhere in the model), so it follows the rise
+from 66 to 67. Children by age: infant 0-1, preschool 2-4, primary 5-10, secondary 11+;
+dependent children aged 16-19 are costed as secondary. Families larger than CRSP's
+largest published sizes (lone parent + 3, couple + 4) keep the largest baseline, and
+extra children still add their child element and mileage.
+
+**Prices.** The 2026 values are in April 2026 prices (`price_year = 2026`,
+`price_q = 2` in `MISParams`). Every £ amount is multiplied by
+CPI(`to_y`, `to_q`) / CPI(2026 Q2), from `indexes.tab`, so runs priced after April 2026
+are uprated and earlier ones deflated. Ages and miles aren't uprated; motoring is
+uprated through its £ per mile. The uprated values are made once per target quarter
+(`mis_params( settings )`, cached and locked, so threads share them) rather than per
+household.
+
+### Status
+
+For a residual measure, `affordability_status` gives:
+
+| Status | Meaning |
+|---|---|
+| `afford_ok` | residual ≥ 0 |
+| `afford_cost_induced` | residual < 0 but residual + cost ≥ 0: above the line before housing costs, below after |
+| `afford_low_income` | below the line even with no housing costs |
+| `afford_undefined` | measure not calculated |
+
+The cost is gross housing costs (rent, mortgage interest, water and other charges),
+so "cost induced" means housing-cost induced. The status also works for the
+poverty-line residual.
+
+### Settings
+
+| Setting | Default | Notes |
+|---|---|---|
+| `do_mis_calculations` | false | Off by default: existing runs are unchanged. |
+| `mis_deduct_childcare` | true | Add childcare to the MIS line (i.e. take it off income). |
+| `affordability_by` | `"tenure_group"` | Household frame column the affordability summaries are grouped by. |
+
+Affordability used to be skipped unless a fixed poverty line was set. It now runs if
+either a poverty line or MIS is available, and leaves the other's residual as `NaN`.
+
+### Output
+
+- Household frame: `mis_ahc`, `aff_gross_housing_costs_mis_residual_level`, and a
+  status column for each residual measure (`..._residual_income_level_status`,
+  `..._mis_residual_level_status`). The status columns come after `num_children`,
+  so `hdiff` doesn't try to subtract them.
+- `affordability-residuals-summary-N.csv` now also has `pct_cost_induced` and
+  `pct_low_income`, which add up to `pct_below_zero`. A residual measure that
+  wasn't calculated for any household (no poverty line, or MIS off) gets no rows and
+  no band file.
+- Grouping: one set of summary and band files, grouped by the household frame column
+  in `settings.affordability_by` (the `by` argument of `affordability_summary` and
+  `affordability_bands`). Default `tenure_group`: private renters, social renters,
+  owner occupiers, other (rent free, squats, missing), from
+  `Definitions.tenure_group`, in that order, after "All". `tenure` gives the detailed
+  tenure types; `nothing` gives "All" only.
+- Weights: `affordability_summary( hh; weight = :weight )` (households, the default)
+  or `weight = :weighted_people` (people).
+
+### Known gaps against CRSP's reference totals
+
+All under £1/wk (about 0.1% of the budget), left unresolved and listed in
+`test/minimum_income_standard_tests.jl` so they can't grow unnoticed:
+- any household with a child aged 2-4: about 77p low (the totals imply a preschool
+  element of 79.57; 78.80 is used);
+- 3+ children including one of secondary age: a further 45p high against that;
+- lone parent with an infant: 4p low.
+
+The couple + infant total is tested against CRSP's workbook (656.35), not the
+published headline (668.66), which the components don't reproduce.
+
+### Tests
+
+- `test/minimum_income_standard_tests.jl`: the 11 CRSP 2026 reference families;
+  components; the big car rule; ages 16-19; families above the largest published size;
+  uprating (every budget scales by the factor; the factor is the CPI ratio from
+  `indexes.tab`); example households (working-age and pensioner single, couple with
+  two children, multi-benefit-unit).
+- `test/affordability_tests.jl`: the measure and status rules; MIS off by default;
+  example renters with and without the childcare deduction, through `do_one_calc`, the
+  household frame and `affordability_summary` with both weights.
+
+## 7. Separately: legal aid test failure (`legal_aid_calculations_tests.jl`, "New Costs Model")
 
 - **Error:** `TypeError: non-boolean (Missing) used in boolean context` at
   `LegalAidData.jl:824`.
