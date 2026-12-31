@@ -374,9 +374,14 @@ function make_hh(
     hcost     :: Real, 
     marrstat  :: AbstractString, # 'couple'|'single'
     chu5      :: Integer, 
-    ch5p      :: Integer ) :: Household
+    ch5p      :: Integer,
+    region    = Scotland,
+    council   = :S12000049, # "Glasgow City",
+    ct_band   = Band_D ) :: Household
     hh = get_example( single_hh )
-    
+    hh.region = region
+    hh.ct_band = ct_band
+    hh.council = council
     head = get_head(hh)
     head.age = 30
     sp = get_spouse(hh)
