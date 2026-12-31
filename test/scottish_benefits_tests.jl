@@ -100,49 +100,70 @@ settings = Settings()
 end
 
 #
-# DHP bedroom-tax mitigation under UC: the DHP is limited to the help with
-# rent UC actually gives, min(UC award, housing element), so it tapers away
-# with the last of the UC award instead of stopping dead when UC reaches zero.
+# DHP mitigation, following the Scottish DHP guidance manual 2025
+# (docs/dhp-guidance-2025.txt): while there is HB, or UC including an amount for
+# rent, DHP = min( rooms reduction + cap reduction, rent ); otherwise nothing.
+# So DHP is paid in full until UC/HB runs out, then stops: a real notch.
 #
-@testset "DHP bedroom tax mitigation tapers with UC" begin
+function dhp_calc( hh, gross, sys, settings; wage = 15.0 )
+    set_wage!( get_head( hh ), gross, wage; switch_status=true )
+    hres = do_one_calc( hh, sys, settings )
+    bres = hres.bus[1]
+    return (; uc = hres.income[universal_credit], 
+        hb = hres.income[housing_benefit],
+        dhp = hres.income[discretionary_housing_payment], 
+        he = bres.uc.housing_element,
+        rrd = hres.housing.rooms_rent_reduction, 
+        benred = bres.bencap.reduction,
+        net = hres.ahc_net_income )
+end
+
+@testset "DHP: bedroom tax fully mitigated while on UC" begin
     dsys = get_default_system_for_fin_year( 2026; scotland=true )
     dset = Settings()
     dset.means_tested_routing = uc_full
     # single adult, council tenant, 2 bedrooms: one spare room
     hh = crude_construct_hh( "council", 2, 100.0, "single", 0, 0 )
-    head = get_head( hh )
-    wage = 15.0
-    function calc( gross; sys = dsys )
-        set_wage!( head, gross, wage; switch_status=true )
-        hres = do_one_calc( hh, sys, dset )
-        bres = hres.bus[1]
-        uc = hres.income[universal_credit]
-        dhp = hres.income[discretionary_housing_payment]
-        return (; uc, dhp, he = bres.uc.housing_element,
-            target = hres.housing.rooms_rent_reduction + bres.bencap.reduction,
-            net = hres.ahc_net_income )
-    end
-    r0 = calc( 0.0 )
-    @test r0.target ≈ 14.0 # 14% of £100
-    @test r0.dhp ≈ 14.0    # fully mitigated out of work
+    r0 = dhp_calc( hh, 0.0, dsys, dset )
+    @test r0.rrd ≈ 14.0 # 14% of £100; one bedroom allowed at any age
+    @test r0.dhp ≈ 14.0
     prev = r0
-    saw_taper = false
-    saw_zero  = false
+    saw_drop = false
     for gross in 5.0:5.0:1500.0
-        r = calc( gross )
-        @test r.dhp ≈ min( r.target, r.uc, max( 0.0, r.he ))
-        r.uc ≈ 0 && @test r.dhp ≈ 0
-        saw_taper |= (0 < r.dhp < r.target - 0.01)
-        saw_zero  |= (r.uc ≈ 0)
-        # no notch: a £5 rise in earnings never costs more than about £5 net
-        # (the DHP taper gives marginal rates just over 100%)
-        @test r.net - prev.net > -6.0
+        r = dhp_calc( hh, gross, dsys, dset )
+        if r.uc > 0 && r.he > 0
+            @test r.dhp ≈ min( r.rrd + r.benred, 100.0 )
+        else
+            @test r.dhp == 0
+            if prev.uc > 0 # UC has just run out: the whole DHP goes at once
+                saw_drop = true
+                @test prev.dhp ≈ 14.0
+                @test r.net - prev.net < -10.0
+            end
+        end
         prev = r
     end
-    @test saw_taper
-    @test saw_zero
-    # switched off: no DHP at all
+    @test saw_drop
     nsys = deepcopy( dsys )
     nsys.scottish_adjustments.mitigate_bedroom_tax = false
-    @test calc( 0.0; sys = nsys ).dhp == 0
+    @test dhp_calc( hh, 0.0, nsys, dset ).dhp == 0
+end
+
+@testset "DHP: benefit cap mitigation, UC and HB" begin
+    dsys = get_default_system_for_fin_year( 2026; scotland=true )
+    # large family, high rent, no earnings: capped
+    hh = crude_construct_hh( "council", 3, 400.0, "couple", 2, 2 )
+    for routing in [uc_full, lmt_full]
+        dset = Settings()
+        dset.means_tested_routing = routing
+        r = dhp_calc( hh, 0.0, dsys, dset )
+        @test r.benred > 0
+        @test (routing == uc_full ? r.uc : r.hb) > 0
+        @test r.dhp ≈ min( r.rrd + r.benred, 400.0 )
+        # no duplication with housing support already paid (guidance 8.3)
+        routing == lmt_full && @test r.hb + r.dhp <= 400.0 + 1e-6
+        nsys = deepcopy( dsys )
+        nsys.scottish_adjustments.mitigate_benefit_cap = false
+        @test dhp_calc( hh, 0.0, nsys, dset ).dhp ≈ r.rrd
+    end
 end
