@@ -239,7 +239,7 @@ function do_one_calc(
     # do this after the benefit cap
     # since the discretionary_housing_payment must be <= hb/uc housing costs
     if (hh.region == Scotland) && sys.scottish_adjustments.mitigate_bedroom_tax
-        calc_bedroom_tax_mitigation!( hres, hh )
+        calc_bedroom_tax_mitigation!( hres, hh, sys.scottish_adjustments )
     end
     if ! sys.other_benefits.hep.abolished
         calc_household_energy_payment!( hres, hh, sys.other_benefits.hep )

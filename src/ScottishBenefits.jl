@@ -15,7 +15,8 @@ using .ModelHousehold:
     le_age
     
 using .STBParameters: 
-    ScottishChildPayment
+    ScottishChildPayment,
+    ScottishAdjustments
 using .GeneralTaxComponents:do_stepped_tax_calculation
 using .Incomes
 using .Definitions
@@ -62,75 +63,58 @@ function calc_scottish_child_payment!(
 end
 
 """
+    calc_bedroom_tax_mitigation!( hr, hh, sadj = ScottishAdjustments() )
 
-This is the Scottish Government's bedroom tax
-removal for social renters. 
-discretionary_housing_payment can be used for other things, too, but not so far
-in this model.
+Scottish Discretionary Housing Payment (DHP) used to mitigate the social-rented
+sector under-occupancy deduction ('bedroom tax') and, if
+`sadj.mitigate_benefit_cap`, the benefit cap reduction. DHP can be used for
+other things too, but not so far in this model.
 
-I'm basically taking a wild guess at how this works for UC
-since I can't find any documentation on what 'housing element'
-means in this context - it can't mean all of it
-regardless of total UC entitlement.
+The DHP goes to whoever receives UC or HB in the first benefit unit and is
 
-Assigns a discretionary_housing_payment of the 
-minimum of hb/uc hosts and the amount of
-rooms reduction to whoever recieves uc/hb in the 1st benefit unit. 
-'But for weekly or monthly payments, the amount of a discretionary housing payment cannot be more than the amount of universal credit or housing benefit that you get to help with your rent.'
+    min( amount to be mitigated, help with rent actually paid )
 
+- amount to be mitigated: the rooms rent reduction, plus the benefit cap reduction
+  if that is mitigated;
+- help with rent, HB: the HB award;
+- help with rent, UC: `min( UC award, housing element )`, treating the housing
+  element as the last part of UC withdrawn as income rises. So DHP tapers
+  away with the final part of the UC award, rather than stopping abruptly when
+  UC reaches zero. Over that last stretch each £1 of UC lost also loses £1 of
+  DHP, which gives marginal rates above 100% over a short range of earnings.
+  I believe that is what the rules produce, but have no worked example.
+
+'But for weekly or monthly payments, the amount of a discretionary housing payment
+cannot be more than the amount of universal credit or housing benefit that you get
+to help with your rent.'
 See: https://cpag.org.uk/scotland/welfare-rights/scottish-benefits/discretionary-housing-payments-scotland
-TODO parameterise this somehow - mitigate fully or whatever.
+and the (now archived) Scottish DHP guidance manual:
+https://www.gov.scot/publications/scottish-discretionary-housing-payment-guidance-manual/
+
+Call after the benefit cap, since that changes both UC/HB and the cap reduction.
 """
 function calc_bedroom_tax_mitigation!( 
     hr    :: HouseholdResult, 
-    hh    :: Household )
-    # discretionary_housing_payment
-    # if ! is_social_renter( hh.tenure )
-    #    return
-    # end
-    hrep = hr.bus[1].legacy_mtbens.hb_recipient
-    urep = hr.bus[1].uc.recipient
-    uche = hr.bus[1].uc.housing_element
-    benred = hr.bus[1].bencap.reduction
-    hb = 0.0
-    if hrep > 0
-        hb = hr.bus[1].pers[hrep].income[housing_benefit]
+    hh    :: Household,
+    sadj  :: ScottishAdjustments = ScottishAdjustments() )
+    bres = hr.bus[1]
+    hrep = bres.legacy_mtbens.hb_recipient
+    urep = bres.uc.recipient
+    hb = hrep > 0 ? bres.pers[hrep].income[housing_benefit] : 0.0
+    uc = urep > 0 ? bres.pers[urep].income[universal_credit] : 0.0
+    # only social renters have a rooms rent reduction (see LocalLevelCalculations)
+    target = hr.housing.rooms_rent_reduction + 
+        (sadj.mitigate_benefit_cap ? bres.bencap.reduction : 0.0)
+    if target <= 0
+        return
     end
-    uc = 0.0
-    if urep > 0
-        uc = hr.bus[1].pers[urep].income[universal_credit]
-    end
-    # see:
-    # https://www.gov.scot/publications/scottish-discretionary-housing-payment-guidance-manual/pages/3/
-    # 
-    rrd = hr.housing.rooms_rent_reduction + benred 
-    if (rrd > 0) 
-        # the > housing tests here are kinda redundant, but still ..
-        if uc > 0 
-            # weird but I think this is it - 
-
-            hda = hh.gross_rent - 
-                max( 0.0, hr.bus[1].uc.housing_element - benred )
-            hr.bus[1].pers[urep].income[discretionary_housing_payment] = hda
-            # !!! FIXME!! Assume uc housing element is the 1st part to be withdrawn
-            # with income so eligibiliity for DHP ceases
-            # when income > housing element.
-            # FIXME I think that's how it must work but I don't know from
-            # any documentation I have that this is right
-            # uc itself is here in case this hhls is caught
-            # by the benefit cap. 
-            #=
-            uchousing = max(
-                0.0, 
-                uche - hr.bus[1].uc.total_income - benred ) 
-            hr.bus[1].pers[urep].income[discretionary_housing_payment] = 
-                min( uchousing, rrd )
-            =#
-        elseif hrep > 0 && hb > 0 
-            # can't exceed housing benefit
-            hr.bus[1].pers[hrep].income[discretionary_housing_payment] = 
-                min( hb , rrd )
-        end
+    if uc > 0
+        help_with_rent = min( uc, max( 0.0, bres.uc.housing_element ))
+        bres.pers[urep].income[discretionary_housing_payment] = 
+            min( target, help_with_rent )
+    elseif hb > 0
+        bres.pers[hrep].income[discretionary_housing_payment] = 
+            min( target, hb )
     end
 end # func
 

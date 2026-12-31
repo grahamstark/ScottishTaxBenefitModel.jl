@@ -203,7 +203,11 @@ export
                 end
             end
         else
-            rooms = get_head( hh ).age <= hr.single_room_age ? 0 : 1 # single person
+            # single person: under single_room_age, LHA allows only the shared
+            # accommodation rate (0 rooms); that is private-rented only. The social
+            # sector size criteria allow any single adult one bedroom.
+            young = get_head( hh ).age <= hr.single_room_age
+            rooms = (young && is_private_renter( hh.tenure )) ? 0 : 1
         end
         # println( "rooms before kids $rooms")
         if nkids > 0

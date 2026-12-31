@@ -1258,7 +1258,10 @@ function any_changes_needed( dataj :: DataAdjustments )::Bool
 end
 
 @with_kw mutable struct ScottishAdjustments
+    # pay Discretionary Housing Payments (DHP) to offset the bedroom tax ...
     mitigate_bedroom_tax = true
+    # ... and also the benefit cap reduction (only when mitigate_bedroom_tax is on)
+    mitigate_benefit_cap = true
 end
 
 include( "legal_aid_parameters.jl")

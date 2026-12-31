@@ -438,7 +438,8 @@ end
                             println( "intermed.all_pension_age $(intermed.hhint.all_pension_age)")
                             @test rr.allowed_rooms == hh.bedrooms
                         elseif kids == 0
-                            if age == 30
+                            # shared accommodation rate: young, private-rented only
+                            if age == 30 && is_private_renter( tenure )
                                 @test rr.allowed_rooms == 0
                             else
                                 @test rr.allowed_rooms == 1
